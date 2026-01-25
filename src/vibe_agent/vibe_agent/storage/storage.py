@@ -7,11 +7,10 @@ an instance of TerraVibes contains.
 """
 
 from abc import ABC, abstractmethod
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from hydra_zen import builds
 from pystac.asset import Asset
-
 from vibe_common.schemas import CacheInfo, ItemDict, OpRunId
 from vibe_core.utils import ensure_list
 
@@ -27,8 +26,8 @@ class AssetCopyHandler:
         assert file_path is not None
         asset.href = self.asset_manager.store(guid, file_path)
 
-    def _copy_prepared_assets(self, assets_to_copy: Dict[str, Asset]):
-        copied_assets: List[str] = []
+    def _copy_prepared_assets(self, assets_to_copy: dict[str, Asset]):
+        copied_assets: list[str] = []
         try:
             for guid, asset in assets_to_copy.items():
                 self._copy_asset(guid, asset)
@@ -39,7 +38,7 @@ class AssetCopyHandler:
             raise
 
     def _prepare_assets(self, items: ItemDict):
-        assets: Dict[str, Asset] = {}
+        assets: dict[str, Asset] = {}
         for item in items.values():
             item = ensure_list(item)
             for i in item:
@@ -87,13 +86,13 @@ class Storage(ABC):
         return input_items
 
     @abstractmethod
-    def retrieve_output_from_input_if_exists(self, cache_info: CacheInfo) -> Optional[ItemDict]:
+    def retrieve_output_from_input_if_exists(self, cache_info: CacheInfo) -> ItemDict | None:
         raise NotImplementedError
 
     @abstractmethod
     async def retrieve_output_from_input_if_exists_async(
         self, cache_info: CacheInfo, **kwargs: Any
-    ) -> Optional[ItemDict]:
+    ) -> ItemDict | None:
         raise NotImplementedError
 
     @abstractmethod

@@ -3,8 +3,9 @@
 
 import asyncio
 import logging
+from collections.abc import Callable
 from functools import partial, wraps
-from typing import Any, Callable, overload
+from typing import Any, overload
 
 from aiohttp import ClientResponse
 from dapr.clients import DaprClient

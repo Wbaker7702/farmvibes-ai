@@ -7,18 +7,12 @@ import mimetypes
 import os
 import shutil
 import tempfile
+from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor, TimeoutError, as_completed
 from typing import (
     TYPE_CHECKING,
     Any,
-    Callable,
-    Dict,
-    List,
     NamedTuple,
-    Optional,
-    Sequence,
-    Tuple,
-    Union,
     cast,
 )
 
@@ -40,7 +34,6 @@ from rasterio.warp import reproject
 from rasterio.windows import Window
 from rio_cogeo.cogeo import cog_translate, cog_validate
 from rio_cogeo.profiles import cog_profiles
-
 from vibe_core.data import AssetVibe, CategoricalRaster, Raster, gen_guid
 from vibe_core.data.rasters import ChunkLimits
 
@@ -51,15 +44,15 @@ else:
 
 LOGGER = logging.getLogger(__name__)
 # https://kokoalberti.com/articles/geotiff-compression-optimization-guide/
-COMPRESSION_KWARGS: Dict[str, Any] = {
+COMPRESSION_KWARGS: dict[str, Any] = {
     "tiled": True,
     "compress": "ZSTD",
     "zstd_level": 9,
 }
 
-FLOAT_COMPRESSION_KWARGS: Dict[str, Any] = {**COMPRESSION_KWARGS, "predictor": 3}
+FLOAT_COMPRESSION_KWARGS: dict[str, Any] = {**COMPRESSION_KWARGS, "predictor": 3}
 
-INT_COMPRESSION_KWARGS: Dict[str, Any] = {**COMPRESSION_KWARGS, "predictor": 2}
+INT_COMPRESSION_KWARGS: dict[str, Any] = {**COMPRESSION_KWARGS, "predictor": 2}
 
 DEFAULT_NODATA = 100
 
@@ -109,14 +102,14 @@ def open_raster_from_ref(raster_ref: str, *args: Any, **kwargs: Any) -> rasterio
 
 def load_raster_from_url(
     raster_url: str,
-    band_indices: Optional[Sequence[int]] = None,
-    crs: Optional[Any] = None,
-    transform: Optional[rasterio.Affine] = None,
-    shape: Optional[Tuple[int, int]] = None,
+    band_indices: Sequence[int] | None = None,
+    crs: Any | None = None,
+    transform: rasterio.Affine | None = None,
+    shape: tuple[int, int] | None = None,
     resampling: Resampling = Resampling.nearest,
-    geometry: Optional[Any] = None,
-    geometry_crs: Optional[Any] = None,
-    dtype: Optional[Any] = None,
+    geometry: Any | None = None,
+    geometry_crs: Any | None = None,
+    dtype: Any | None = None,
 ) -> xr.DataArray:
     with rasterio.open(raster_url) as src:
         if crs or transform or shape:
@@ -149,11 +142,11 @@ def load_raster_from_url(
 
 def load_raster(
     raster: Raster,
-    bands: Optional[Sequence[Union[int, str]]] = None,
+    bands: Sequence[int | str] | None = None,
     use_geometry: bool = False,
-    crs: Optional[Any] = None,
-    transform: Optional[rasterio.Affine] = None,
-    shape: Optional[Tuple[int, int]] = None,
+    crs: Any | None = None,
+    transform: rasterio.Affine | None = None,
+    shape: tuple[int, int] | None = None,
     resampling: Resampling = Resampling.nearest,
 ) -> xr.DataArray:
     """
@@ -193,7 +186,7 @@ def load_raster(
 def load_raster_match(
     raster: Raster,
     match_raster: Raster,
-    bands: Optional[Sequence[Union[int, str]]] = None,
+    bands: Sequence[int | str] | None = None,
     use_geometry: bool = False,
     resampling: Resampling = Resampling.nearest,
 ) -> xr.DataArray:
@@ -214,7 +207,7 @@ def load_raster_match(
     )
 
 
-def get_profile_from_ref(ref_filepath: str, **kwargs: int) -> Dict[str, Any]:
+def get_profile_from_ref(ref_filepath: str, **kwargs: int) -> dict[str, Any]:
     """
     Get the TIFF profile from a reference file and update it with the given kwargs.
     """
@@ -273,21 +266,21 @@ def save_raster_from_ref(array: xr.DataArray, output_dir: str, ref_raster: Raste
     return Raster.clone_from(ref_raster, id=gen_guid(), assets=[new_asset])
 
 
-def get_cmap(cmap_name: str) -> List[RGBA]:
+def get_cmap(cmap_name: str) -> list[RGBA]:
     color_map = plt.get_cmap(cmap_name.lower())
     return [RGBA(*color_map(i)) for i in range(256)]  # type: ignore
 
 
-def get_categorical_cmap(cmap_name: str, num_classes: int) -> List[RGBA]:
+def get_categorical_cmap(cmap_name: str, num_classes: int) -> list[RGBA]:
     colors = plt.get_cmap(cmap_name).colors  # type: ignore
     intervals = np.linspace(0, 255, num_classes + 1).round().astype(int)[1:-1]
     return step_cmap_from_colors(colors, intervals)
 
 
 def step_cmap_from_colors(
-    colors: Union[Sequence[Union[FRGB, FRGBA]], NDArray[Any]],
-    intervals: Union[Sequence[int], NDArray[Any]],
-) -> List[RGBA]:
+    colors: Sequence[FRGB | FRGBA] | NDArray[Any],
+    intervals: Sequence[int] | NDArray[Any],
+) -> list[RGBA]:
     interval_array = np.asarray(intervals)
     idx = interval_array.shape - (np.arange(256) < interval_array[:, None]).sum(axis=0)
     # Get RGBA values
@@ -298,7 +291,7 @@ def step_cmap_from_colors(
     return rgba
 
 
-def interpolated_cmap_from_colors(colors: Sequence[RGBA], intervals: Sequence[float]) -> List[RGBA]:
+def interpolated_cmap_from_colors(colors: Sequence[RGBA], intervals: Sequence[float]) -> list[RGBA]:
     colors = np.asarray(colors) / 255  # type: ignore
     intervals = np.asarray(intervals)  # type: ignore
     imin, imax = intervals.min(), intervals.max()  # type: ignore
@@ -311,7 +304,7 @@ def interpolated_cmap_from_colors(colors: Sequence[RGBA], intervals: Sequence[fl
     return [RGBA(*c) for c in rgba]
 
 
-def json_to_asset(json_dict: Dict[str, Any], output_dir: str) -> AssetVibe:
+def json_to_asset(json_dict: dict[str, Any], output_dir: str) -> AssetVibe:
     uid = gen_guid()
     filepath = os.path.join(output_dir, f"{uid}.json")
     with open(filepath, "w") as f:
@@ -319,7 +312,7 @@ def json_to_asset(json_dict: Dict[str, Any], output_dir: str) -> AssetVibe:
     return AssetVibe(reference=filepath, type=mimetypes.types_map[".json"], id=uid)
 
 
-def load_vis_dict(raster: Raster) -> Dict[str, Any]:
+def load_vis_dict(raster: Raster) -> dict[str, Any]:
     local_path = raster.visualization_asset.local_path
     with open(local_path) as f:
         vis_dict = json.load(f)
@@ -347,7 +340,7 @@ def load_vis_dict(raster: Raster) -> Dict[str, Any]:
 
 def compute_index(
     raster: Raster,
-    bands: Optional[Sequence[Union[int, str]]],
+    bands: Sequence[int | str] | None,
     index_fun: Callable[[xr.DataArray], xr.DataArray],
     index_name: str,
     output_dir: str,
@@ -401,10 +394,10 @@ def tile_to_utm(tile_id: str) -> str:
 
 def write_window_to_file(
     data_ar: NDArray[Any],
-    mask_ar: Optional[NDArray[Any]],
+    mask_ar: NDArray[Any] | None,
     write_window: Window,
     filepath: str,
-    meta: Dict[str, Any],
+    meta: dict[str, Any],
 ) -> None:
     """Helper function to write a window of data to file.
 
@@ -425,7 +418,7 @@ def write_window_to_file(
         dst.write(data_ar, window=write_window)
 
 
-def read_chunk_series(limits: ChunkLimits, rasters: List[Raster]) -> xr.Dataset:
+def read_chunk_series(limits: ChunkLimits, rasters: list[Raster]) -> xr.Dataset:
     rasters = sorted(rasters, key=lambda x: x.time_range[0], reverse=True)
     ref_path = rasters[0].raster_asset.path_or_url
 
@@ -463,8 +456,8 @@ def get_meta(
     width: int,
     height: int,
     transform: Affine,
-    nodata: Optional[Union[int, float]] = None,
-) -> Dict[str, Any]:
+    nodata: int | float | None = None,
+) -> dict[str, Any]:
     """
     Get input metadata from input raster and adjust width, height, and transform
     """
@@ -496,7 +489,7 @@ def resample_raster(
     height: int,
     transform: Affine,
     resampling: Resampling,
-    nodata: Optional[Union[int, float]] = None,
+    nodata: int | float | None = None,
 ) -> str:
     """
     Compress file and resample (if necessary) to the desired resolution
@@ -523,7 +516,7 @@ def resample_raster(
 
 
 def compress_raster(
-    src_path: str, dst_path: str, num_threads: Union[int, str] = "all_cpus", **kwargs: Any
+    src_path: str, dst_path: str, num_threads: int | str = "all_cpus", **kwargs: Any
 ) -> None:
     """Load a tif raster and save it in compressed format"""
     with rasterio.open(src_path) as src:
@@ -578,7 +571,7 @@ def parallel_stack_bands(
     raster_refs: Sequence[str],
     out_path: str,
     num_workers: int,
-    block_size: Tuple[int, int],
+    block_size: tuple[int, int],
     resampling: Resampling,
     timeout_s: float = 120.0,
     **kwargs: Any,
@@ -613,7 +606,7 @@ def parallel_stack_bands(
         LOGGER.debug(f"Done reading block {win} from {raster_url}")
         return win_data, win
 
-    def write_bands(raster_ref: str, wins: List[Window], band_idx: List[int], dst: DatasetWriter):
+    def write_bands(raster_ref: str, wins: list[Window], band_idx: list[int], dst: DatasetWriter):
         with ThreadPoolExecutor(max_workers=num_workers) as pool:
             futures = [pool.submit(read_block, raster_ref, win) for win in wins]
             for future in as_completed(futures, timeout=timeout_s):
@@ -644,7 +637,7 @@ def parallel_stack_bands(
 def serial_stack_bands(
     raster_refs: Sequence[str],
     out_path: str,
-    block_size: Tuple[int, int],
+    block_size: tuple[int, int],
     resampling: Resampling,
     **kwargs: Any,
 ):
@@ -663,7 +656,7 @@ def serial_stack_bands(
         LOGGER.debug(f"Done reading block {win} from {raster_ref}")
         return win_data
 
-    def write_bands(raster_ref: str, wins: List[Window], band_idx: List[int], dst: DatasetWriter):
+    def write_bands(raster_ref: str, wins: list[Window], band_idx: list[int], dst: DatasetWriter):
         for w in wins:
             try:
                 ar = read_block(raster_ref, w)

@@ -4,12 +4,11 @@
 import datetime
 import random
 from dataclasses import dataclass
-from typing import Any, Dict, List, Union
+from typing import Any
 
 from pystac import Item
 from pytest import fixture
 from shapely.geometry import Polygon, mapping
-
 from vibe_common.schemas import CacheInfo, ItemDict, OpResolvedDependencies
 from vibe_core.data.core_types import BaseVibe
 
@@ -29,7 +28,7 @@ def item_dict():
         (-88.026349330507315, 37.085463858128762),
         (-88.012445388773259, 37.069230099135126),
     ]
-    polygon: Dict[str, Any] = mapping(Polygon(polygon_coords))  # type: ignore
+    polygon: dict[str, Any] = mapping(Polygon(polygon_coords))  # type: ignore
     timestamp = datetime.datetime.now(datetime.timezone.utc)
     items = [
         Item(id=str(i), geometry=polygon, datetime=timestamp, properties={}, bbox=None)
@@ -52,7 +51,7 @@ def item_dict():
 
 
 @fixture
-def item_dict_hashes() -> Dict[str, Union[str, List[str], Dict[str, Any]]]:
+def item_dict_hashes() -> dict[str, str | list[str] | dict[str, Any]]:
     return {
         "vibe_source_items": {
             "list_input": ["0", "1", "2", "3", "4"],
@@ -80,7 +79,7 @@ def op_dependencies():
 def test_stable_hashes(
     item_dict: ItemDict,
     op_dependencies: OpResolvedDependencies,
-    item_dict_hashes: Dict[str, Union[str, List[str], Dict[str, Any]]],
+    item_dict_hashes: dict[str, str | list[str] | dict[str, Any]],
 ):
     cache_info = CacheInfo("test_op", "1.0", item_dict, op_dependencies)
     storage_dict = cache_info.as_storage_dict()

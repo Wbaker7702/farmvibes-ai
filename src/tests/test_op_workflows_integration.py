@@ -7,11 +7,10 @@ import tempfile
 from dataclasses import asdict
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import pytest
 import yaml
-
 from vibe_agent.ops import OperationFactoryConfig
 from vibe_agent.storage import LocalFileAssetManagerConfig, LocalStorageConfig
 from vibe_common.secret_provider import AzureSecretProviderConfig
@@ -93,7 +92,7 @@ def test_workflows_description(workflow_name: str):
 @pytest.mark.parametrize("workflow_name", list_workflows())
 def test_list_workflows_schema_generation(workflow_name: str):
     workflow = load_workflow_by_name(workflow_name)
-    ret: Dict[str, Any] = {
+    ret: dict[str, Any] = {
         k: get_base_type(v).schema()
         for k, v in workflow.inputs_spec.items()  # type: ignore
     }
@@ -209,7 +208,7 @@ async def test_ordered_times_in_workflow(
     fake_ops_dir: str,
     fake_workflows_dir: str,
 ):
-    state: Dict[str, Tuple[WorkflowChange, datetime]] = {}
+    state: dict[str, tuple[WorkflowChange, datetime]] = {}
 
     runner = build_workflow_runner(
         tmp_path, get_fake_workflow_path("nested_workflow"), fake_ops_dir, fake_workflows_dir
@@ -286,7 +285,7 @@ async def test_op_run_race_condition(storage_spec: Any, fake_ops_dir: str, fake_
 
 @pytest.mark.parametrize("edges", [None, []])
 def test_parser_loads_workflow_with_no_edges(
-    edges: List[Optional[List[Any]]], fake_ops_dir: str, fake_workflows_dir: str
+    edges: list[list[Any] | None], fake_ops_dir: str, fake_workflows_dir: str
 ) -> None:
     workflow_dict = WorkflowParser._load_workflow(get_fake_workflow_path("fan_out_and_in"))
     workflow_dict["edges"] = edges

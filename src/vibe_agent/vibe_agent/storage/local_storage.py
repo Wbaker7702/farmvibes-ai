@@ -6,14 +6,13 @@ import logging
 import os
 import shutil
 from concurrent.futures import Executor
-from typing import Any, Dict, List, Optional, Union, cast
+from typing import Any, cast
 
 from hydra_zen import MISSING, builds
 from pystac.catalog import Catalog, CatalogType
 from pystac.collection import Collection, Extent
 from pystac.item import Item
 from pystac.stac_io import DefaultStacIO
-
 from vibe_common.schemas import CacheInfo, OpRunId
 from vibe_core.utils import ensure_list
 
@@ -24,9 +23,9 @@ from .storage import AssetManager, ItemDict, Storage, StorageConfig
 class LocalStacIO(DefaultStacIO):
     def stac_object_from_dict(
         self,
-        d: Dict[str, Any],
-        href: Optional[str] = None,
-        root: Optional[Catalog] = None,
+        d: dict[str, Any],
+        href: str | None = None,
+        root: Catalog | None = None,
         preserve_dict: bool = False,
     ) -> Any:
         return super().stac_object_from_dict(d, href, root, False)
@@ -59,13 +58,13 @@ class LocalStorage(Storage):
         for c in catalog.get_collections():
             output[c.id] = list(c.get_items())
             if c.extra_fields[self.IS_SINGULAR_FIELD]:  # type: ignore
-                output[c.id] = cast(List[Item], output[c.id])[0]
+                output[c.id] = cast(list[Item], output[c.id])[0]
         return output
 
     def _create_output_collection(
-        self, output_name: str, items: Union[Item, List[Item]]
+        self, output_name: str, items: Item | list[Item]
     ) -> Collection:
-        extra_info: Dict[str, bool] = {self.IS_SINGULAR_FIELD: not isinstance(items, list)}
+        extra_info: dict[str, bool] = {self.IS_SINGULAR_FIELD: not isinstance(items, list)}
         output_items = ensure_list(items)
         extent = Extent.from_items(output_items)
         description = f"Stores op output {output_name} for a unique op run."
@@ -83,7 +82,7 @@ class LocalStorage(Storage):
     def retrieve_output_from_input_if_exists(
         self,
         cache_info: CacheInfo,
-    ) -> Optional[ItemDict]:
+    ) -> ItemDict | None:
         """
         Method to help users to skip computation if the result of the previous outputs from input
         and operator combo has been memo-ized as a catalog in the TerraVibes storage system
@@ -110,7 +109,7 @@ class LocalStorage(Storage):
         run_id: str,
         catalog_path: str,
         items: ItemDict,
-        extra_info: Dict[str, Any],
+        extra_info: dict[str, Any],
     ) -> Catalog:
         description = f"Collection of outputs of run id {run_id}."
         run_catalog = Catalog(

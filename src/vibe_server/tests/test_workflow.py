@@ -2,10 +2,8 @@
 # Licensed under the MIT License.
 
 import os
-from typing import List
 
 import pytest
-
 from vibe_core.data.core_types import DataVibe
 from vibe_core.data.rasters import Raster
 from vibe_core.data.utils import is_vibe_list
@@ -149,7 +147,7 @@ def test_inheritance_before_fanout(
         get_fake_workflow_path("inheritance_before_fan_out"), fake_ops_dir, fake_workflows_dir
     )
 
-    assert workflow["inherit_list"].output_spec["processed_data"] is List[DataVibe]
+    assert workflow["inherit_list"].output_spec["processed_data"] is list[DataVibe]
     assert list(workflow.edges_from(workflow.index["inherit_list"]))[0][-1].type == EdgeType.scatter
 
 
@@ -296,7 +294,7 @@ def test_list_list_source_type(fake_ops_dir: str, fake_workflows_dir: str):
     wf = Workflow.build(
         workflow_path, ops_base_dir=fake_ops_dir, workflow_base_dir=fake_workflows_dir
     )
-    assert wf.inputs_spec["input"] is List[Raster]
+    assert wf.inputs_spec["input"] is list[Raster]
 
 
 def test_incompatible_sources_fails(fake_ops_dir: str, fake_workflows_dir: str):

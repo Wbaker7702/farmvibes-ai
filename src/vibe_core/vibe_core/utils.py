@@ -4,7 +4,7 @@
 """General utility functions used across FarmVibes.AI codebase."""
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Tuple, TypeVar, Union
+from typing import Any, TypeVar
 
 from vibe_core.data.core_types import OpIOType
 
@@ -18,17 +18,17 @@ class MermaidVerticesMap:
     Each entry maps the source/sink/task name to the vertex label.
     """
 
-    sources: Dict[str, str]
+    sources: dict[str, str]
     """Source map."""
 
-    sinks: Dict[str, str]
+    sinks: dict[str, str]
     """Sink map."""
 
-    tasks: Dict[str, str]
+    tasks: dict[str, str]
     """Task map."""
 
 
-def ensure_list(input: Union[List[T], T]) -> List[T]:
+def ensure_list(input: list[T] | T) -> list[T]:
     """Ensure that the given input is a list.
 
     If the input is a single item, it is wrapped in a list.
@@ -44,7 +44,7 @@ def ensure_list(input: Union[List[T], T]) -> List[T]:
     return [input]
 
 
-def get_input_ids(input: OpIOType) -> Dict[str, Union[str, List[str]]]:
+def get_input_ids(input: OpIOType) -> dict[str, str | list[str]]:
     """Retrieve the IDs from an input OpIOType object.
 
     This method will extract the IDs from an OpIOType object and return them as a dictionary,
@@ -62,7 +62,7 @@ def get_input_ids(input: OpIOType) -> Dict[str, Union[str, List[str]]]:
     }
 
 
-def rename_keys(x: Dict[str, Any], key_dict: Dict[str, str]):
+def rename_keys(x: dict[str, Any], key_dict: dict[str, str]):
     """Rename the keys of a dictionary.
 
     This utility function takes a dictionary `x` and a dictionary `key_dict`
@@ -98,10 +98,10 @@ def format_double_escaped(s: str):
 
 
 def build_mermaid_edge(
-    origin: Tuple[str, str],
-    destination: Tuple[str, str],
-    vertices_origin: Dict[str, str],
-    vertices_destination: Dict[str, str],
+    origin: tuple[str, str],
+    destination: tuple[str, str],
+    vertices_origin: dict[str, str],
+    vertices_destination: dict[str, str],
 ) -> str:
     """Build a mermaid edge from a pair of vertices.
 
@@ -131,7 +131,7 @@ def build_mermaid_edge(
     )
 
 
-def draw_mermaid_diagram(vertices: MermaidVerticesMap, edges: List[str]) -> str:
+def draw_mermaid_diagram(vertices: MermaidVerticesMap, edges: list[str]) -> str:
     """Draw a mermaid diagram from a set of vertices and edges.
 
     Args:

@@ -4,7 +4,7 @@
 """Data types and supporting functions for interacting with Azure Data Manager for Agriculture."""
 
 import json
-from typing import Any, Dict, List, cast
+from typing import Any, cast
 from urllib.parse import urljoin
 
 import msal
@@ -81,7 +81,7 @@ class ADMAgClient:
         # default value is none, if token for application is alread initialized
         app.acquire_token_silent(scopes=[default_scope], account=None)
 
-        token_result = cast(Dict[str, Any], app.acquire_token_for_client(scopes=default_scope))
+        token_result = cast(dict[str, Any], app.acquire_token_for_client(scopes=default_scope))
         if "access_token" in token_result:
             return token_result["access_token"]
         else:
@@ -93,13 +93,13 @@ class ADMAgClient:
 
             raise Exception(message)
 
-    def header(self) -> Dict[str, str]:
+    def header(self) -> dict[str, str]:
         """Generate a header containing authorization for ADMAg API requests.
 
         Returns:
             A dictionary containing the header for the API requests.
         """
-        header: Dict[str, str] = {
+        header: dict[str, str] = {
             "Authorization": "Bearer " + self.token,
             "Content-Type": "application/merge-patch+json",
         }
@@ -107,7 +107,7 @@ class ADMAgClient:
         return header
 
     def _request(
-        self, method: str, endpoint: str, data: Dict[str, Any] = {}, *args: Any, **kwargs: Any
+        self, method: str, endpoint: str, data: dict[str, Any] = {}, *args: Any, **kwargs: Any
     ):
         resp = self.session.request(
             method, urljoin(self.base_url, endpoint), *args, **kwargs, json=data
@@ -125,7 +125,7 @@ class ADMAgClient:
 
         return cast(Any, r)
 
-    def _iterate(self, response: Dict[str, Any]):
+    def _iterate(self, response: dict[str, Any]):
         visited_next_links = set()
 
         composed_response = {self.CONTENT_TAG: response[self.CONTENT_TAG]}
@@ -150,7 +150,7 @@ class ADMAgClient:
         response = composed_response
         return response
 
-    def _get(self, endpoint: str, params: Dict[str, Any] = {}):
+    def _get(self, endpoint: str, params: dict[str, Any] = {}):
         request_params = {"api-version": self.api_version}
         request_params.update(params)
         response = self._request(
@@ -166,8 +166,8 @@ class ADMAgClient:
         return response
 
     def _post(
-        self, endpoint: str, params: Dict[str, Any] = {}, data: Dict[str, Any] = {}
-    ) -> Dict[str, Any]:
+        self, endpoint: str, params: dict[str, Any] = {}, data: dict[str, Any] = {}
+    ) -> dict[str, Any]:
         request_params = {"api-version": self.api_version}
         request_params.update(params)
         response = self._request(
@@ -180,7 +180,7 @@ class ADMAgClient:
 
         return response
 
-    def get_seasonal_fields(self, party_id: str, params: Dict[str, Any] = {}):
+    def get_seasonal_fields(self, party_id: str, params: dict[str, Any] = {}):
         """Retrieve the seasonal fields for a given party.
 
         Args:
@@ -240,12 +240,12 @@ class ADMAgClient:
     def get_operation_info(
         self,
         party_id: str,
-        intersects_with_geometry: Dict[str, Any],
+        intersects_with_geometry: dict[str, Any],
         operation_name: str,
         min_start_operation: str,
         max_end_operation: str,
-        associated_resource: Dict[str, str],
-        sources: List[str] = [],
+        associated_resource: dict[str, str],
+        sources: list[str] = [],
     ):
         """Retrieve the information of a specified operation for a given party.
 
@@ -286,10 +286,10 @@ class ADMAgClient:
     def get_harvest_info(
         self,
         party_id: str,
-        intersects_with_geometry: Dict[str, Any],
+        intersects_with_geometry: dict[str, Any],
         min_start_operation: str,
         max_end_operation: str,
-        associated_resource: Dict[str, str],
+        associated_resource: dict[str, str],
     ):
         """Retrieve the harvest information for a given party.
 
@@ -319,10 +319,10 @@ class ADMAgClient:
     def get_fertilizer_info(
         self,
         party_id: str,
-        intersects_with_geometry: Dict[str, Any],
+        intersects_with_geometry: dict[str, Any],
         min_start_operation: str,
         max_end_operation: str,
-        associated_resource: Dict[str, str],
+        associated_resource: dict[str, str],
     ):
         """Retrieve the fertilizer information for a given party.
 
@@ -353,10 +353,10 @@ class ADMAgClient:
     def get_organic_amendments_info(
         self,
         party_id: str,
-        intersects_with_geometry: Dict[str, Any],
+        intersects_with_geometry: dict[str, Any],
         min_start_operation: str,
         max_end_operation: str,
-        associated_resource: Dict[str, str],
+        associated_resource: dict[str, str],
     ):
         """Retrieve the organic amendments information for a given party.
 
@@ -387,10 +387,10 @@ class ADMAgClient:
     def get_tillage_info(
         self,
         party_id: str,
-        intersects_with_geometry: Dict[str, Any],
+        intersects_with_geometry: dict[str, Any],
         min_start_operation: str,
         max_end_operation: str,
-        associated_resource: Dict[str, str],
+        associated_resource: dict[str, str],
     ):
         """Retrieve the tillage information for a given party.
 
@@ -435,8 +435,8 @@ class ADMAgClient:
         return self._get(endpoint, params={"fieldIds": [field_id], "cropIds": [crop_id]})
 
     def get_prescriptions(
-        self, party_id: str, prescription_map_id: str, geometry: Dict[str, Any] = {}
-    ) -> Dict[str, Any]:
+        self, party_id: str, prescription_map_id: str, geometry: dict[str, Any] = {}
+    ) -> dict[str, Any]:
         """Retrieve the prescriptions for a given party.
 
         This method will return the prescriptions for a given party,
@@ -480,10 +480,10 @@ class ADMAgClient:
     def get_planting_info(
         self,
         party_id: str,
-        intersects_with_geometry: Dict[str, Any],
+        intersects_with_geometry: dict[str, Any],
         min_start_operation: str,
         max_end_operation: str,
-        associated_resource: Dict[str, str],
+        associated_resource: dict[str, str],
     ):
         """Retrieve the Planting information for a given resource.
 

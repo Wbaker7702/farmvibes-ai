@@ -8,7 +8,6 @@ from unittest.mock import MagicMock, patch
 
 import orjson
 import pytest
-
 import vibe_core.data
 from vibe_core.data.utils import StacConverter, deserialize_stac, serialize_stac
 

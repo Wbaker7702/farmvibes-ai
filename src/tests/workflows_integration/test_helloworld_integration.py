@@ -3,12 +3,11 @@
 
 import os
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 import pytest
 from hydra_zen import MISSING, builds, instantiate
 from shapely.geometry import Polygon, mapping
-
 from vibe_agent.storage import Storage
 from vibe_common.input_handlers import gen_stac_item_from_bounds
 from vibe_common.schemas import CacheInfo, ItemDict, OpRunId
@@ -28,7 +27,7 @@ class DipatchedStorage(Storage):
 
     async def retrieve_output_from_input_if_exists_async(
         self, cache_info: CacheInfo, **kwargs: Any
-    ) -> Optional[ItemDict]:
+    ) -> ItemDict | None:
         ret = await self.original.retrieve_output_from_input_if_exists_async(cache_info, **kwargs)
         assert ret is not None
         return ret
@@ -54,7 +53,7 @@ PatchedStorageConfig = builds(
 
 
 @pytest.fixture
-def helloworld_input() -> Dict[str, Any]:
+def helloworld_input() -> dict[str, Any]:
     polygon_coords = [
         (-88.062073563448919, 37.081397673802059),
         (-88.026349330507315, 37.085463858128762),
@@ -64,7 +63,7 @@ def helloworld_input() -> Dict[str, Any]:
         (-88.068120429075847, 37.058833638440767),
         (-88.062073563448919, 37.081397673802059),
     ]
-    polygon: Dict[str, Any] = mapping(Polygon(polygon_coords))  # type: ignore
+    polygon: dict[str, Any] = mapping(Polygon(polygon_coords))  # type: ignore
     start_date = datetime(year=2021, month=2, day=1, tzinfo=timezone.utc)
     end_date = datetime(year=2021, month=2, day=11, tzinfo=timezone.utc)
 
@@ -76,7 +75,7 @@ def helloworld_input() -> Dict[str, Any]:
 @pytest.mark.anyio
 async def test_helloworld_workflow(
     storage_spec: Any,
-    helloworld_input: List[Dict[str, Any]],
+    helloworld_input: list[dict[str, Any]],
     workflow_test_helper,  # type: ignore
 ):
     runner = workflow_test_helper.gen_workflow(WORKFLOW_PATH, storage_spec)
@@ -90,7 +89,7 @@ async def test_helloworld_workflow(
 @pytest.mark.anyio
 async def test_helloworld_cache(
     storage_spec: Any,
-    helloworld_input: List[Dict[str, Any]],
+    helloworld_input: list[dict[str, Any]],
     workflow_test_helper,  # type: ignore
     tmpdir: str,
 ):

@@ -4,12 +4,12 @@
 """Data registry types and functions used in FarmVibes.AI."""
 
 import warnings
-from typing import Any, Dict, Type, TypeVar, cast
+from typing import Any, TypeVar, cast
 
-GenericTypeVibe = TypeVar("GenericTypeVibe", bound=Type[Any])
+GenericTypeVibe = TypeVar("GenericTypeVibe", bound=type[Any])
 """Generic type for data registry."""
 
-__DATA_REGISTRY: Dict[str, Type[Any]] = {}
+__DATA_REGISTRY: dict[str, type[Any]] = {}
 
 
 def register_vibe_datatype(classdef: GenericTypeVibe) -> GenericTypeVibe:
@@ -30,7 +30,7 @@ def register_vibe_datatype(classdef: GenericTypeVibe) -> GenericTypeVibe:
     return cast(GenericTypeVibe, classdef)
 
 
-def retrieve(id: str) -> Type[Any]:
+def retrieve(id: str) -> type[Any]:
     """Retrieve a registered data type from the FarmVibes.AI data registry.
 
     Args:
@@ -42,7 +42,7 @@ def retrieve(id: str) -> Type[Any]:
     return __DATA_REGISTRY[id]
 
 
-def get_name(classdef: Type[Any]) -> str:
+def get_name(classdef: type[Any]) -> str:
     """Get the name of a class.
 
     Args:
@@ -54,7 +54,7 @@ def get_name(classdef: Type[Any]) -> str:
     return classdef.__name__
 
 
-def get_id(classdef: Type[Any]) -> str:
+def get_id(classdef: type[Any]) -> str:
     """Get the ID of a class.
 
     Args:

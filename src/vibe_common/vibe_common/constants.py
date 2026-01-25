@@ -2,14 +2,13 @@
 # Licensed under the MIT License.
 
 import os
-from typing import Dict, Final, List, Tuple, cast
+from typing import Final, cast
 
 from dapr.conf import settings
-
 from vibe_core.cli.local import DATA_SUFFIX
 
-HeaderDict = Dict[str, str]
-WorkReply = Tuple[str, int, HeaderDict]
+HeaderDict = dict[str, str]
+WorkReply = tuple[str, int, HeaderDict]
 
 DEFAULT_STORE_PATH: Final[str] = os.environ.get(
     "DEFAULT_STORE_PATH", os.path.join("/mnt", DATA_SUFFIX)
@@ -66,7 +65,7 @@ DATA_OPS_INVOKE_URL_TEMPLATE: Final[str] = (
 )
 
 RUNS_KEY: Final[str] = "runs"
-ALLOWED_ORIGINS: Final[List[str]] = [
+ALLOWED_ORIGINS: Final[list[str]] = [
     o
     for o in os.getenv(
         "ALLOWED_ORIGINS",

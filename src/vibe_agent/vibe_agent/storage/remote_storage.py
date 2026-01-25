@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, fields
 from functools import lru_cache
 from hashlib import sha256
 from math import ceil
-from typing import Any, Dict, List, Optional, cast
+from typing import Any, cast
 
 from azure.cosmos import ContainerProxy, CosmosClient, PartitionKey
 from azure.cosmos.aio import (
@@ -19,7 +19,6 @@ from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFo
 from azure.storage.blob import BlobLeaseClient
 from hydra_zen import MISSING
 from pystac.item import Item
-
 from vibe_common.constants import (
     DEFAULT_COSMOS_DATABASE_NAME,
     DEFAULT_COSMOS_URI,
@@ -31,7 +30,7 @@ from vibe_core.utils import ensure_list
 from .asset_management import AssetManager, BlobAssetManagerConfig
 from .storage import ItemDict, Storage, StorageConfig
 
-LeaseDict = Dict[str, BlobLeaseClient]
+LeaseDict = dict[str, BlobLeaseClient]
 
 
 @dataclass
@@ -43,16 +42,16 @@ class CosmosData:
 @dataclass
 class ItemList(CosmosData):
     output_name: str
-    items: List[Dict[str, Any]]
+    items: list[dict[str, Any]]
     type: str = "item_list"
 
 
 @dataclass
 class RunInfo(CosmosData):
     run_id: str
-    cache_info: Dict[str, Any]
-    items: List[str]
-    singular_items: List[str]
+    cache_info: dict[str, Any]
+    items: list[str]
+    singular_items: list[str]
     type: str = "run_info"
 
 
@@ -90,8 +89,8 @@ class CosmosStorage(Storage):
         )
 
     def _convert_items(self, items: ItemDict):
-        converted_items: Dict[str, List[Dict[str, Any]]] = {}
-        singular_items: List[str] = []
+        converted_items: dict[str, list[dict[str, Any]]] = {}
+        singular_items: list[str] = []
         for key, item in items.items():
             if isinstance(item, Item):
                 singular_items.append(key)
@@ -100,7 +99,7 @@ class CosmosStorage(Storage):
             converted_items[key] = converted_item
         return converted_items, singular_items
 
-    def _build_item_list_id(self, ids: List[str], output_name: str, run_hash: str):
+    def _build_item_list_id(self, ids: list[str], output_name: str, run_hash: str):
         ids.append(run_hash)
         ids.append(output_name)
         return sha256("".join(ids).encode()).hexdigest()
@@ -109,11 +108,11 @@ class CosmosStorage(Storage):
         self,
         op_name: str,
         run_hash: str,
-        item_dict: Dict[str, List[Dict[str, Any]]],
+        item_dict: dict[str, list[dict[str, Any]]],
         list_size: int,
     ):
-        output: List[ItemList] = []
-        id_list: List[str] = []
+        output: list[ItemList] = []
+        id_list: list[str] = []
         for output_name, items in item_dict.items():
             items = ensure_list(items)
             num_items = len(items)
@@ -129,10 +128,10 @@ class CosmosStorage(Storage):
         return output, id_list
 
     def _store_data(
-        self, op_name: str, run_to_store: Dict[str, Any], items_to_store: List[Dict[str, Any]]
+        self, op_name: str, run_to_store: dict[str, Any], items_to_store: list[dict[str, Any]]
     ):
         container = self._get_container()
-        stored_items: List[str] = []
+        stored_items: list[str] = []
         try:
             for i in items_to_store:
                 container.create_item(body=i)
@@ -151,7 +150,7 @@ class CosmosStorage(Storage):
         run_hash = extra_fields[self.HASH_FIELD]
         list_size = self.list_max_size
         e = RuntimeError("No tries to store have been made")
-        items_lists: List[ItemList] = []
+        items_lists: list[ItemList] = []
         while list_size > self.LIST_MIN_SIZE:
             try:
                 items_lists, items_id_list = self._build_items_to_store(
@@ -197,9 +196,9 @@ class CosmosStorage(Storage):
 
     def _get_run_info(
         self, op_name: str, op_run_hash: str, container: ContainerProxy
-    ) -> Optional[RunInfo]:
+    ) -> RunInfo | None:
         try:
-            retrieved_item = cast(Dict[str, Any], container.read_item(op_run_hash, op_name))
+            retrieved_item = cast(dict[str, Any], container.read_item(op_run_hash, op_name))
         except CosmosResourceNotFoundError:
             return None
         run_info_fields = [f.name for f in fields(RunInfo)]
@@ -208,7 +207,7 @@ class CosmosStorage(Storage):
 
     async def _get_run_info_async(
         self, op_name: str, op_run_hash: str, container: AsyncContainerProxy
-    ) -> Optional[RunInfo]:
+    ) -> RunInfo | None:
         try:
             retrieved_item = await container.read_item(op_run_hash, op_name)
         except CosmosResourceNotFoundError:
@@ -217,9 +216,9 @@ class CosmosStorage(Storage):
         run_info_dict = {k: v for k, v in retrieved_item.items() if k in run_info_fields}
         return RunInfo(**run_info_dict)
 
-    def process_items(self, run_info: RunInfo, retrieved_items: List[Dict[str, Any]]):
+    def process_items(self, run_info: RunInfo, retrieved_items: list[dict[str, Any]]):
         item_list_fields = [f.name for f in fields(ItemList)]
-        items_dict: Dict[str, List[Dict[str, Any]]] = {}
+        items_dict: dict[str, list[dict[str, Any]]] = {}
         for i in retrieved_items:
             items_info_dict = {k: v for k, v in i.items() if k in item_list_fields}
             items_list = ItemList(**items_info_dict)
@@ -247,7 +246,7 @@ class CosmosStorage(Storage):
         retrieved_items = [await container.read_item(i, run_info.op_name) for i in run_info.items]
         return self.process_items(run_info, retrieved_items)
 
-    def retrieve_output_from_input_if_exists(self, cache_info: CacheInfo) -> Optional[ItemDict]:
+    def retrieve_output_from_input_if_exists(self, cache_info: CacheInfo) -> ItemDict | None:
         container = self._get_container()
         run_info = self._get_run_info(cache_info.name, cache_info.hash, container)
         if run_info is None:
@@ -257,7 +256,7 @@ class CosmosStorage(Storage):
 
     async def retrieve_output_from_input_if_exists_async(
         self, cache_info: CacheInfo, **kwargs: Any
-    ) -> Optional[ItemDict]:
+    ) -> ItemDict | None:
         container = self._get_container_async()
 
         run_info = await self._get_run_info_async(cache_info.name, cache_info.hash, container)

@@ -4,14 +4,13 @@
 """Data types, constants, and supporting functions for manipulating rasters in FarmVibes.AI."""
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
 
 from shapely import geometry as shpg
 
 from .core_types import AssetVibe, BBox, ChipWindow, DataSequence, DataVibe
 from .products import DemProduct, GNATSGOProduct, LandsatProduct, NaipProduct
 
-ChunkLimits = Tuple[int, int, int, int]
+ChunkLimits = tuple[int, int, int, int]
 """Type alias for chunk limits. Tuple of col_offset, row_offset, width, height."""
 
 RASTER_ASSET_MIME = ["image/", "application/x-grib", "application/grib"]
@@ -21,7 +20,7 @@ RASTER_ASSET_MIME = ["image/", "application/x-grib", "application/grib"]
 class Raster(DataVibe):
     """Represent raster data in FarmVibes.AI."""
 
-    bands: Dict[str, int]
+    bands: dict[str, int]
     """A dictionary with the name of each band and its index in the raster data."""
 
     def __post_init__(self):
@@ -81,9 +80,9 @@ class RasterSequence(DataSequence, Raster):
 class RasterChunk(Raster):
     """Represent a chunk of a raster."""
 
-    chunk_pos: Tuple[int, int]
+    chunk_pos: tuple[int, int]
     """The position of the chunk in the raster data, as a tuple of (column, row) indices."""
-    num_chunks: Tuple[int, int]
+    num_chunks: tuple[int, int]
     """The total number of chunks in the raster data, as a
     tuple of (number of columns, number of rows).
     """
@@ -101,7 +100,7 @@ class RasterChunk(Raster):
 class CategoricalRaster(Raster):
     """Represent a categorical raster."""
 
-    categories: List[str]
+    categories: list[str]
     """The list of categories in the raster."""
 
 
@@ -109,7 +108,7 @@ class CategoricalRaster(Raster):
 class CloudRaster(Raster):
     """Represent a cloud raster."""
 
-    bands: Dict[str, int] = field(init=False)
+    bands: dict[str, int] = field(init=False)
     """A dictionary with the name of each band and its index in the raster data."""
 
     def __post_init__(self):
@@ -121,7 +120,7 @@ class CloudRaster(Raster):
 class RasterIlluminance(DataVibe):
     """Represent illuminance values for bands of a raster."""
 
-    illuminance: List[float]
+    illuminance: list[float]
     """The list of illuminance values for each band."""
 
 
@@ -173,10 +172,10 @@ class SamMaskRaster(CategoricalRaster):
     Each asset in the raster contains a mask obtained with SAM.
     """
 
-    mask_score: List[float]
+    mask_score: list[float]
     """The list of SAM quality scores for each mask in the assets."""
 
-    mask_bbox: List[BBox]
+    mask_bbox: list[BBox]
     """The list of bounding boxes for each mask in the assets."""
 
     chip_window: ChipWindow

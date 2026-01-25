@@ -5,7 +5,6 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-
 from vibe_common.vibe_dapr_client import VibeDaprClient
 from vibe_core.datamodel import Message, SpatioTemporalJson
 
@@ -55,7 +54,7 @@ async def test_state_store_response_deserialize_floats():
     lon = -7.241144827812494
 
     test_response = MockResponse(
-        str.encode('{{"geojson": {{"coordinates": ["{0}", "{1}"]}}}}'.format(lat, lon))
+        str.encode(f'{{"geojson": {{"coordinates": ["{lat}", "{lon}"]}}}}')
     )
 
     client = VibeDaprClient()

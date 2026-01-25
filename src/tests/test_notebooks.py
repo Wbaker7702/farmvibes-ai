@@ -3,7 +3,6 @@
 
 import json
 import os
-from typing import List
 
 import pytest
 
@@ -15,8 +14,8 @@ WIKI_URL = (
 )
 
 
-def list_notebooks() -> List[str]:
-    notebook_list: List[str] = []
+def list_notebooks() -> list[str]:
+    notebook_list: list[str] = []
 
     for folder, _, nb_files in os.walk(NOTEBOOK_DIR):
         for nb_file in nb_files:

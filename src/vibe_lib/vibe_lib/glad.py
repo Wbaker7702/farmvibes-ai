@@ -1,11 +1,11 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, Dict, Iterable, List
+from collections.abc import Iterable
+from typing import Any
 
 import geopandas as gpd
 from shapely import geometry as shpg
-
 from vibe_core.file_downloader import verify_url
 
 GLAD_DOWNLOAD_URL = (
@@ -19,7 +19,7 @@ def check_glad_for_year(tile_name: str, year: int) -> bool:
     return verify_url(url)
 
 
-def get_tile_geometry(tiles_gdf: gpd.GeoDataFrame, tile_name: str) -> Dict[str, Any]:
+def get_tile_geometry(tiles_gdf: gpd.GeoDataFrame, tile_name: str) -> dict[str, Any]:
     selected_tile = tiles_gdf[tiles_gdf["NAME"] == tile_name]
     if not isinstance(selected_tile, gpd.GeoDataFrame) or "geometry" not in selected_tile.columns:
         raise RuntimeError(f"Tile {tile_name} not found in GLAD/Hansen tiles shapefile.")
@@ -40,7 +40,7 @@ def get_tile_geometry(tiles_gdf: gpd.GeoDataFrame, tile_name: str) -> Dict[str, 
     return shpg.mapping(selected_geometries.iloc[0])
 
 
-def intersecting_tiles(tiles_gdf: gpd.GeoDataFrame, user_polygon: Dict[str, Any]) -> List[str]:
+def intersecting_tiles(tiles_gdf: gpd.GeoDataFrame, user_polygon: dict[str, Any]) -> list[str]:
     user_gdf = gpd.GeoDataFrame({"geometry": [shpg.shape(user_polygon)]})
     intersection = gpd.overlay(user_gdf, tiles_gdf, how="intersection")
 

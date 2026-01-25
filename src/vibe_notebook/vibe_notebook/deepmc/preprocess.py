@@ -3,7 +3,7 @@
 
 from datetime import timedelta
 from math import ceil
-from typing import Any, List, Optional, Tuple
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -41,7 +41,7 @@ class Preprocess:
 
     def wavelet_transform_predict(
         self, df_in: pd.DataFrame, predict: str
-    ) -> Tuple[NDArray[Any], List[Any], List[Any]]:
+    ) -> tuple[NDArray[Any], list[Any], list[Any]]:
         i = 1
         start = i
         end = start
@@ -78,7 +78,7 @@ class Preprocess:
 
     def wavelet_transform_train(
         self, train_df: pd.DataFrame, test_df: pd.DataFrame, out_feature: str
-    ) -> Tuple[NDArray[Any], ...]:
+    ) -> tuple[NDArray[Any], ...]:
         t_train_X, t_train_y, t_train_X_dates, t_train_y_dates = self.prepare_wavelet_data(
             train_df, out_feature=out_feature
         )
@@ -152,7 +152,7 @@ class Preprocess:
         predict: str,
         per_split: float = 0.8,
         training: bool = False,
-    ) -> Tuple[NDArray, Optional[NDArray], Optional[NDArray], Optional[NDArray], Optional[NDArray]]:  # type: ignore
+    ) -> tuple[NDArray, NDArray | None, NDArray | None, NDArray | None, NDArray | None]:  # type: ignore
         """
         merge chunk of data as single entity
         Args:

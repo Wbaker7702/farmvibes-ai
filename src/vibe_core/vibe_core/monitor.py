@@ -5,7 +5,7 @@
 
 from collections import Counter
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any
 
 from dateutil.tz import tzlocal
 from dateutil.tz.tz import tzfile
@@ -53,7 +53,7 @@ def strftimedelta(start: datetime, end: datetime) -> str:
     return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
 
 
-def format_typing(type_dict: Dict[str, str]) -> Dict[str, str]:
+def format_typing(type_dict: dict[str, str]) -> dict[str, str]:
     """Format the types in a type dictionary.
 
     This function takes a dictionary with type strings and formats it,
@@ -93,9 +93,9 @@ class VibeWorkflowDocumenter:
     def __init__(
         self,
         name: str,
-        sources: Dict[str, str],
-        sinks: Dict[str, str],
-        parameters: Dict[str, Any],
+        sources: dict[str, str],
+        sinks: dict[str, str],
+        parameters: dict[str, Any],
         description: TaskDescription,
     ):
         """Instantiate a VibeWorkflowDocumenter object."""
@@ -110,7 +110,7 @@ class VibeWorkflowDocumenter:
         self.console.clear()
 
     @property
-    def formatted_parameters(self) -> Dict[str, str]:
+    def formatted_parameters(self) -> dict[str, str]:
         """Return a dictionary of workflow's parameters with their default values.
 
         Returns:
@@ -158,9 +158,9 @@ class VibeWorkflowDocumenter:
 
     def _print_items_description(
         self,
-        description_dict: Dict[str, str],
+        description_dict: dict[str, str],
         section_name: str,
-        additional_info: Dict[str, str] = {},
+        additional_info: dict[str, str] = {},
     ):
         self.console.print(self.ITEM_SECTION_STR.format(section_name))
 
@@ -264,7 +264,7 @@ class VibeWorkflowRunMonitor:
         console.clear()
         self.live_context = Live(self.table, console=console, screen=False, auto_refresh=False)
 
-    def _get_time_str(self, time: Optional[datetime]) -> str:
+    def _get_time_str(self, time: datetime | None) -> str:
         if time is None:
             return "N/A".center(len(self.TIME_FORMAT), " ")
         return (
@@ -274,8 +274,8 @@ class VibeWorkflowRunMonitor:
         )
 
     def _render_progress(
-        self, task_info: Union[List[Tuple[str, RunDetails]], RunDetails]
-    ) -> Union[Table, str]:
+        self, task_info: list[tuple[str, RunDetails]] | RunDetails
+    ) -> Table | str:
         if isinstance(task_info, RunDetails):
             if task_info.subtasks is None:
                 return ""
@@ -338,7 +338,7 @@ class VibeWorkflowRunMonitor:
             )
 
     def _add_workflow_row(
-        self, run: MonitoredWorkflowRun, sorted_tasks: List[Tuple[str, RunDetails]]
+        self, run: MonitoredWorkflowRun, sorted_tasks: list[tuple[str, RunDetails]]
     ):
         if sorted_tasks:
             start_time_str = self._get_time_str(sorted_tasks[-1][1].submission_time)
@@ -363,7 +363,7 @@ class VibeWorkflowRunMonitor:
             run_progress,
         )
 
-    def _build_clean_table(self, monitored_warnings: List[Union[str, Warning]] = []):
+    def _build_clean_table(self, monitored_warnings: list[str | Warning] = []):
         """Create a new table and populate with wf-agnostic info."""
         current_time_caption = warnings_caption = ""
 
@@ -384,7 +384,7 @@ class VibeWorkflowRunMonitor:
 
         self.table.caption = current_time_caption + warnings_caption
 
-    def time_or_now(self, time: Optional[datetime]) -> datetime:
+    def time_or_now(self, time: datetime | None) -> datetime:
         """Convert a given datetime object to the client's timezone.
 
         If no datetime object is provided, the current time is used.
@@ -402,7 +402,7 @@ class VibeWorkflowRunMonitor:
         )
 
     def _get_run_duration(
-        self, sorted_tasks: List[Tuple[str, RunDetails]], run_status: RunStatus
+        self, sorted_tasks: list[tuple[str, RunDetails]], run_status: RunStatus
     ) -> str:
         run_duration: str = FETCHING_ICON_STR
 
@@ -422,8 +422,8 @@ class VibeWorkflowRunMonitor:
 
     def _populate_single_run_table(
         self,
-        run: Optional[MonitoredWorkflowRun] = None,
-        monitored_warnings: List[Union[str, Warning]] = [],
+        run: MonitoredWorkflowRun | None = None,
+        monitored_warnings: list[str | Warning] = [],
     ):
         """Create a new table with updated task info for a single run."""
         run_duration: str = FETCHING_ICON_STR
@@ -475,8 +475,8 @@ class VibeWorkflowRunMonitor:
 
     def _populate_multi_run_table(
         self,
-        runs: List[MonitoredWorkflowRun],
-        monitored_warnings: List[Union[str, Warning]] = [],
+        runs: list[MonitoredWorkflowRun],
+        monitored_warnings: list[str | Warning] = [],
     ):
         """Create a new table with updated task info for multiple runs."""
         total_duration: str = FETCHING_ICON_STR
@@ -541,8 +541,8 @@ class VibeWorkflowRunMonitor:
 
     def update_run_status(
         self,
-        monitored_runs: List[MonitoredWorkflowRun],
-        monitored_warnings: List[Union[str, Warning]],
+        monitored_runs: list[MonitoredWorkflowRun],
+        monitored_warnings: list[str | Warning],
     ) -> None:
         """Update the monitor table with the latest runs status.
 

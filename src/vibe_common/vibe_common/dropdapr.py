@@ -5,7 +5,8 @@
 dropdapr - A drop-in replacement for dapr-ext-grpc subscribe using FastAPI.
 """
 
-from typing import Any, Awaitable, Callable, Coroutine, Dict, List, Optional, TypedDict, Union
+from collections.abc import Awaitable, Callable, Coroutine
+from typing import Any, TypedDict
 
 import uvicorn
 from cloudevents.sdk.event import v1
@@ -15,12 +16,12 @@ from pydantic import BaseConfig
 BaseConfig.arbitrary_types_allowed = True
 
 
-class TopicEventResponse(Dict[str, str]):
+class TopicEventResponse(dict[str, str]):
     def __getattr__(self, attr: str):
         if attr == "status":
             return self["status"]
 
-    def __init__(self, *args: Any, **kwargs: Dict[Any, Any]):
+    def __init__(self, *args: Any, **kwargs: dict[Any, Any]):
         if len(args) == 1 and isinstance(args[0], str):
             super().__init__({"status": args[0].upper()})
         else:
@@ -37,20 +38,20 @@ class DaprSubscription(TypedDict):
     pubsubname: str
     topic: str
     route: str
-    metadata: Optional[Dict[str, str]]
+    metadata: dict[str, str] | None
 
 
 class App:
     def __init__(self):
         self.app = FastAPI()
-        self.subscriptions: List[DaprSubscription] = []
-        self.server: Optional[uvicorn.Server] = None
+        self.subscriptions: list[DaprSubscription] = []
+        self.server: uvicorn.Server | None = None
 
         self.app.add_api_route(
             "/",
             self.index,  # type: ignore
             methods=["GET"],
-            response_model=Dict,
+            response_model=dict,
         )
 
         self.app.add_api_route(
@@ -68,10 +69,10 @@ class App:
 
     def add_subscription(
         self,
-        handler: Callable[..., Union[TopicEventResponse, Coroutine[Any, Any, Any]]],
+        handler: Callable[..., TopicEventResponse | Coroutine[Any, Any, Any]],
         pubsub: str,
         topic: str,
-        metadata: Optional[Dict[str, str]] = {},
+        metadata: dict[str, str] | None = {},
     ):
         event_handler_route = f"/events/{pubsub}/{topic}"
         self.app.add_api_route(
@@ -90,9 +91,9 @@ class App:
             }
         )
 
-    def subscribe_async(self, pubsub: str, topic: str, metadata: Optional[Dict[str, str]] = {}):
+    def subscribe_async(self, pubsub: str, topic: str, metadata: dict[str, str] | None = {}):
         def decorator(func: Callable[[v1.Event], Awaitable[Any]]):
-            async def event_wrapper(request: Dict[str, Any]):
+            async def event_wrapper(request: dict[str, Any]):
                 event = v1.Event()
                 event.SetEventType(request["type"])
                 event.SetEventID(request["id"])
@@ -113,9 +114,9 @@ class App:
 
         return decorator
 
-    def subscribe(self, pubsub: str, topic: str, metadata: Optional[Dict[str, str]] = {}):
+    def subscribe(self, pubsub: str, topic: str, metadata: dict[str, str] | None = {}):
         def decorator(func: Callable[[v1.Event], Any]):
-            def event_wrapper(request: Dict[str, Any]):
+            def event_wrapper(request: dict[str, Any]):
                 event = v1.Event()
                 event.SetEventType(request["type"])
                 event.SetEventID(request["id"])
@@ -174,7 +175,7 @@ class App:
     def run(
         self,
         port: int,
-        limit_concurrency: Optional[int] = None,
+        limit_concurrency: int | None = None,
     ):
         config = uvicorn.Config(
             self.app,
@@ -189,7 +190,7 @@ class App:
     async def run_async(
         self,
         port: int,
-        limit_concurrency: Optional[int] = None,
+        limit_concurrency: int | None = None,
         workers: int = 1,
     ):
         config = uvicorn.Config(

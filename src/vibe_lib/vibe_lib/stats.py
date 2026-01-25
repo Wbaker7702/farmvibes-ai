@@ -1,8 +1,9 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
+from collections.abc import Sequence
 from datetime import datetime
-from typing import Any, Dict, List, NamedTuple, Sequence, cast
+from typing import Any, NamedTuple, cast
 
 import geopandas as gpd
 import pandas as pd
@@ -21,8 +22,8 @@ class Stats(NamedTuple):
 
 
 def calculate_zonal_stats(
-    raster_paths: Sequence[str], raster_dates: Sequence[datetime], geo_dict: Dict[str, Any]
-) -> List[Stats]:
+    raster_paths: Sequence[str], raster_dates: Sequence[datetime], geo_dict: dict[str, Any]
+) -> list[Stats]:
     """For each raster in a list of rasters, calculates min, max, and mean
     values of the pixels overlapping or intersecting a geojson geometry.
     This function assumes geometry represents a single non multi geometry.
@@ -35,7 +36,7 @@ def calculate_zonal_stats(
         gpd.GeoSeries(shape(geo_dict), crs="epsg:4326").to_crs(crs).iloc[0]  # type: ignore
     )
 
-    result: List[Stats] = []
+    result: list[Stats] = []
 
     for raster_path, raster_date in zip(raster_paths, raster_dates):
         stats = zonal_stats(geom, raster_path)

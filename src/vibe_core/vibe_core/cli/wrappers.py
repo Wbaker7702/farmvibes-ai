@@ -13,7 +13,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from functools import partialmethod
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Optional
 
 import requests
 
@@ -94,18 +94,18 @@ class TerraformWrapper:
         self.environment = environment
         os.makedirs(self.PLUGIN_CACHE_DIR, exist_ok=True)
 
-    def _get_replacements(self, plan: str) -> List[str]:
+    def _get_replacements(self, plan: str) -> list[str]:
         plan = self.ANSI_ESCAPE_PAT.sub("", plan)
         return self.REPLACEMENT_PAT.findall(plan)
 
-    def _has_storage_replacement(self, replacements: List[str]) -> bool:
+    def _has_storage_replacement(self, replacements: list[str]) -> bool:
         return any([s in r for s in self.REPLACEMENT_SUBSTRINGS for r in replacements])
 
     def _plan_or_apply(
         self,
         working_directory: str,
         state_file: str,
-        variables: Dict[str, str],
+        variables: dict[str, str],
         refresh_creds: bool = True,
         plan: bool = False,
         plan_file: str = "",
@@ -186,7 +186,7 @@ class TerraformWrapper:
         self,
         working_directory: str,
         refresh_creds: bool = True,
-        backend_config: Dict[str, str] = {},
+        backend_config: dict[str, str] = {},
         cleanup_state: bool = False,
     ):
         log(f"Initializing terraform in {working_directory}")
@@ -472,8 +472,8 @@ class TerraformWrapper:
         cluster_name: str,
         registry: str,
         log_level: str,
-        max_log_file_bytes: Optional[int],
-        log_backup_count: Optional[int],
+        max_log_file_bytes: int | None,
+        log_backup_count: int | None,
         image_tag: str,
         image_prefix: str,
         data_path: str,
@@ -486,7 +486,7 @@ class TerraformWrapper:
     ):
         if not is_update:
             self.init(self.os_artifacts.local_directory, False, cleanup_state=True)
-        variables: Dict[str, str] = {
+        variables: dict[str, str] = {
             "acr_registry": registry,
             "run_as_user_id": f"{self.getuid()}",
             "run_as_group_id": f"{self.getgid()}",
@@ -514,7 +514,7 @@ class TerraformWrapper:
         )
         return self.get_output(self.os_artifacts.local_directory, state_file, refresh_creds=False)
 
-    def list_workspaces(self) -> List[str]:
+    def list_workspaces(self) -> list[str]:
         cmd = [self.os_artifacts.terraform, "workspace", "list"]
         error = "Couldn't list terraform workspaces"
         return (
@@ -646,7 +646,7 @@ class TerraformWrapper:
             log(f"Error getting storage account name from terraform state: {e}", level="error")
             return ""
 
-    def get_current_core_count(self) -> Tuple[int, int]:
+    def get_current_core_count(self) -> tuple[int, int]:
         state = self._get_infra_state()
         try:
             log("Extracting current core count from terraform state", level="debug")
@@ -668,7 +668,7 @@ class AzureCliWrapper:
         self.resource_group = resource_group
         self.subscription_id, self.tenant_id = "", ""
 
-    def cluster_exists(self, cluster_name: Optional[str] = None) -> bool:
+    def cluster_exists(self, cluster_name: str | None = None) -> bool:
         if cluster_name is None:
             cluster_name = self.cluster_name
 
@@ -709,14 +709,14 @@ class AzureCliWrapper:
         result = execute_cmd(cmd, True, True, error, subprocess_log_level="debug")
         return result.lower().strip() == "true"
 
-    def list_resources(self, resource_group: str = "") -> List[Dict[str, Any]]:
+    def list_resources(self, resource_group: str = "") -> list[dict[str, Any]]:
         resource_group = resource_group or self.resource_group
         cmd = [self.os_artifacts.az, "resource", "list", "--resource-group", resource_group]
         error = "Failed to get group resources. Please try again later"
         existing_resources = execute_cmd(cmd, True, False, error, subprocess_log_level="debug")
         return json.loads(existing_resources)
 
-    def delete_resources(self, resources: List[str], resource_group: str = ""):
+    def delete_resources(self, resources: list[str], resource_group: str = ""):
         if not resources:
             log("No resources to delete", level="debug")
             return
@@ -753,7 +753,7 @@ class AzureCliWrapper:
 
         return execute_cmd(cmd, True, True, error, subprocess_log_level="debug")
 
-    def get_subscription_and_tenant_id(self) -> Tuple[str, str]:
+    def get_subscription_and_tenant_id(self) -> tuple[str, str]:
         if self.subscription_id and self.tenant_id:
             return self.subscription_id, self.tenant_id
         try:
@@ -864,7 +864,7 @@ class AzureCliWrapper:
             return False
         return True
 
-    def register_providers(self, providers: List[str]):
+    def register_providers(self, providers: list[str]):
         if not providers:
             return []
         with ThreadPoolExecutor(max_workers=len(providers)) as executor:
@@ -1128,7 +1128,7 @@ class AzureCliWrapper:
                 )
                 if file_path:
                     return ""
-                with open(tmp_path, "r") as f:
+                with open(tmp_path) as f:
                     return f.read()
             except Exception:
                 return ""
@@ -1173,7 +1173,7 @@ class AzureCliWrapper:
         self,
         location: str,
         container_name: str = "terraform-state",
-    ) -> Tuple[str, str, str]:
+    ) -> tuple[str, str, str]:
         accounts = self.get_storage_account_list()
         storage_name = self.storage_name
         if not any(account["name"] == storage_name for account in accounts):
@@ -1274,7 +1274,7 @@ class KubectlWrapper:
             raise ValueError("No cluster name provided")
         return cluster_name
 
-    def list_pods(self, cluster_name: str = "") -> Dict[str, Any]:
+    def list_pods(self, cluster_name: str = "") -> dict[str, Any]:
         with self.context(cluster_name):
             log("Checking if redis master pod exists")
             cmd = [self.os_artifacts.kubectl, "get", "pods", "-o", "json"]
@@ -1346,7 +1346,7 @@ class KubectlWrapper:
         return True
 
     def exec(
-        self, pod: str, command: List[str], cluster_name: str = "", capture_output: bool = True
+        self, pod: str, command: list[str], cluster_name: str = "", capture_output: bool = True
     ):
         cluster_name = self._actual_cluster_name(cluster_name)
         cmd = [self.os_artifacts.kubectl, "exec", pod, "--"] + command
@@ -1440,7 +1440,7 @@ class KubectlWrapper:
         )
         return True
 
-    def get(self, kind: str, name: str, jsonpath: Optional[str] = None):
+    def get(self, kind: str, name: str, jsonpath: str | None = None):
         cmd = [
             self.os_artifacts.kubectl,
             "get",
@@ -1458,7 +1458,7 @@ class KubectlWrapper:
             )
         )
 
-    def restart(self, kind: str, selectors: List[str] = [], name: str = "", cluster_name: str = ""):
+    def restart(self, kind: str, selectors: list[str] = [], name: str = "", cluster_name: str = ""):
         if not name and not selectors:
             raise ValueError("Either name or selectors must be provided")
         if name and selectors:
@@ -1541,7 +1541,7 @@ class K3dWrapper:
         self.os_artifacts = os_artifacts
         self.cluster_name = cluster_name
 
-    def cluster_exists(self, cluster_name: Optional[str] = None) -> bool:
+    def cluster_exists(self, cluster_name: str | None = None) -> bool:
         cluster_name = cluster_name or self.cluster_name
         cmd = [self.os_artifacts.k3d, "cluster", "list", "-o", "json"]
         result = execute_cmd(
@@ -1550,7 +1550,7 @@ class K3dWrapper:
         clusters = json.loads(result)
         return any(cluster["name"] == cluster_name for cluster in clusters)
 
-    def delete(self, cluster_name: Optional[str] = None) -> bool:
+    def delete(self, cluster_name: str | None = None) -> bool:
         cluster_name = cluster_name or self.cluster_name
         cmd = [self.os_artifacts.k3d, "cluster", "delete", cluster_name]
         try:
@@ -1565,7 +1565,7 @@ class K3dWrapper:
         except Exception:
             return False
 
-    def start(self, cluster_name: Optional[str] = None) -> bool:
+    def start(self, cluster_name: str | None = None) -> bool:
         cluster_name = cluster_name or self.cluster_name
         cmd = [self.os_artifacts.k3d, "cluster", "start", cluster_name]
         try:
@@ -1580,7 +1580,7 @@ class K3dWrapper:
         except Exception:
             return False
 
-    def stop(self, cluster_name: Optional[str] = None) -> bool:
+    def stop(self, cluster_name: str | None = None) -> bool:
         cluster_name = cluster_name or self.cluster_name
         cmd = [self.os_artifacts.k3d, "cluster", "stop", cluster_name]
         try:
@@ -1595,7 +1595,7 @@ class K3dWrapper:
         except Exception:
             return False
 
-    def info(self, cluster_name: Optional[str] = None) -> Dict[str, Any]:
+    def info(self, cluster_name: str | None = None) -> dict[str, Any]:
         cluster_name = cluster_name or self.cluster_name
         cmd = [self.os_artifacts.k3d, "cluster", "list", "-o", "json"]
         result = execute_cmd(
@@ -1618,7 +1618,7 @@ class K3dWrapper:
         registry_port: int,
         farmvibes_port: int,
         host: str,
-        cluster_name: Optional[str] = None,
+        cluster_name: str | None = None,
     ) -> bool:
         cluster_name = cluster_name or self.cluster_name
         for p in (registry_port, farmvibes_port):
@@ -1694,7 +1694,7 @@ class DockerWrapper:
         )
         return json.loads(result)
 
-    def exec(self, container_name: str, command: List[str]):
+    def exec(self, container_name: str, command: list[str]):
         cmd = [self.os_artifacts.docker, "exec", "-it", container_name] + command
         result = execute_cmd(
             cmd,

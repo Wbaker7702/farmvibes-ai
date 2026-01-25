@@ -1,13 +1,13 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any
 
 from .parameter import ParameterResolver
 from .spec_parser import WorkflowSpec
 
 
-def unpack_description(description: Union[str, Tuple[str], None]) -> str:
+def unpack_description(description: str | tuple[str] | None) -> str:
     if isinstance(description, tuple):
         return description[0]
     else:
@@ -20,7 +20,7 @@ class WorkflowDescriptionValidator:
         cls,
         node_name: str,
         node_type: str,
-        description: Dict[str, str],
+        description: dict[str, str],
         workflow_name: str,
     ):
         if node_name not in description or not description[node_name]:
@@ -30,7 +30,7 @@ class WorkflowDescriptionValidator:
 
     @classmethod
     def _validate_description_against_nodes(
-        cls, desc_nodes: List[str], node_type: str, nodes: Dict[str, Any], workflow_name: str
+        cls, desc_nodes: list[str], node_type: str, nodes: dict[str, Any], workflow_name: str
     ):
         for name in desc_nodes:
             if name not in nodes:

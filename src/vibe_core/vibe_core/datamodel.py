@@ -10,7 +10,7 @@ from abc import ABC, abstractmethod
 from dataclasses import asdict, field
 from datetime import datetime
 from enum import auto
-from typing import Any, Dict, Final, List, Optional, Tuple, Union
+from typing import Any, Final
 from uuid import UUID
 
 from pydantic.dataclasses import dataclass
@@ -21,13 +21,13 @@ from .data import BaseVibeDict
 from .data.core_types import OpIOType
 from .data.json_converter import dump_to_json
 
-SUMMARY_DEFAULT_FIELDS: Final[List[str]] = ["id", "workflow", "name", "details.status"]
+SUMMARY_DEFAULT_FIELDS: Final[list[str]] = ["id", "workflow", "name", "details.status"]
 
 
 class MetricsDict(TypedDict):
     """Type definition for metrics dictionary."""
 
-    load_avg: Tuple[float, ...]
+    load_avg: tuple[float, ...]
     """Average system load.
 
     The number of processes in the system run queue averaged over the last 1, 5, and 15 minutes
@@ -46,7 +46,7 @@ class MetricsDict(TypedDict):
     total_mem: int
     """The total amount of memory in bytes."""
 
-    disk_free: Optional[int]
+    disk_free: int | None
     """The amount of free disk space in bytes."""
 
 
@@ -57,10 +57,10 @@ class Message:
     message: str
     """The message."""
 
-    id: Optional[str] = None
+    id: str | None = None
     """The id of the message."""
 
-    location: Optional[str] = None
+    location: str | None = None
     """The location of the message."""
 
 
@@ -71,7 +71,7 @@ class Region:
     name: str
     """The name of the region."""
 
-    geojson: Dict[str, Any] = field(default_factory=dict)
+    geojson: dict[str, Any] = field(default_factory=dict)
     """The geojson of the region."""
 
 
@@ -85,7 +85,7 @@ class SpatioTemporalJson:
     end_date: datetime
     """The end date of the spatio temporal json."""
 
-    geojson: Dict[str, Any]
+    geojson: dict[str, Any]
     """The geojson of the spatio temporal json."""
 
 
@@ -95,9 +95,9 @@ class RunBase:
 
     name: str
     """The name of the run."""
-    workflow: Union[str, Dict[str, Any]]
+    workflow: str | dict[str, Any]
     """The workflow of the run."""
-    parameters: Optional[Dict[str, Any]]
+    parameters: dict[str, Any] | None
     """The parameters of the run."""
 
     def __post_init__(self):
@@ -112,7 +112,7 @@ class RunBase:
 class RunConfigInput(RunBase):
     """Dataclass that represents a run config input."""
 
-    user_input: Union[SpatioTemporalJson, Dict[str, Any], List[Any]]
+    user_input: SpatioTemporalJson | dict[str, Any] | list[Any]
     """The user input of the run config (usually a region/geometry and time range)."""
 
     def __post_init__(self):
@@ -168,17 +168,17 @@ class RunStatus(StrEnum):
 class RunDetails:
     """Dataclass that encapsulates the details of a run."""
 
-    start_time: Optional[datetime] = None
+    start_time: datetime | None = None
     """The start time of the run."""
-    submission_time: Optional[datetime] = None
+    submission_time: datetime | None = None
     """The submission time of the run."""
-    end_time: Optional[datetime] = None
+    end_time: datetime | None = None
     """The end time of the run."""
-    reason: Optional[str] = None
+    reason: str | None = None
     """A description of the reason for the status of the run."""
     status: RunStatus = RunStatus.pending  # type: ignore
     """The status of the run."""
-    subtasks: Optional[List[Any]] = None
+    subtasks: list[Any] | None = None
     """Details about the subtasks of the run."""
 
 
@@ -190,9 +190,9 @@ class RunConfig(RunConfigInput):
     """The id of the run config."""
     details: RunDetails
     """The details of the run config."""
-    task_details: Dict[str, RunDetails]
+    task_details: dict[str, RunDetails]
     """The details of the tasks of the run config."""
-    spatio_temporal_json: Optional[SpatioTemporalJson]
+    spatio_temporal_json: SpatioTemporalJson | None
     """The spatio temporal json of the run config."""
     output: str = ""
     """The output of the run."""
@@ -262,13 +262,13 @@ class RunConfigUser(RunConfig):
 class TaskDescription:
     """Dataclass that represents a task description."""
 
-    inputs: Dict[str, str] = field(default_factory=dict)
+    inputs: dict[str, str] = field(default_factory=dict)
     """The inputs of the task."""
-    outputs: Dict[str, str] = field(default_factory=dict)
+    outputs: dict[str, str] = field(default_factory=dict)
     """The outputs of the task."""
-    parameters: Dict[str, Union[str, Dict[str, str]]] = field(default_factory=dict)
+    parameters: dict[str, str | dict[str, str]] = field(default_factory=dict)
     """The task parameters."""
-    task_descriptions: Dict[str, str] = field(default_factory=dict)
+    task_descriptions: dict[str, str] = field(default_factory=dict)
     """The descriptions of subtasks."""
     short_description: str = ""
     """The short description of the task."""
@@ -310,7 +310,7 @@ class WorkflowRun(ABC):
 class MonitoredWorkflowRun:
     """Dataclass that represents the monitored workflow run information."""
 
-    workflow: Union[str, Dict[str, Any]]
+    workflow: str | dict[str, Any]
     """The workflow name or workflow dictionary definition of the run."""
 
     name: str
@@ -322,7 +322,7 @@ class MonitoredWorkflowRun:
     status: RunStatus
     """The status of the run."""
 
-    task_details: Dict[str, RunDetails]
+    task_details: dict[str, RunDetails]
     """The details of the tasks of the run."""
 
 

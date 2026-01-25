@@ -3,12 +3,10 @@
 
 import argparse
 import logging
-from typing import List
 
 from cloudevents.sdk.event import v1
 from dapr.conf import settings
 from dapr.ext.grpc import App
-
 from vibe_common.constants import (
     CACHE_PUBSUB_TOPIC,
     CONTROL_PUBSUB_TOPIC,
@@ -22,9 +20,9 @@ from vibe_core.logconfig import LOG_BACKUP_COUNT, MAX_LOG_FILE_BYTES, configure_
 
 class Sniffer:
     app: App
-    topics: List[str]
+    topics: list[str]
 
-    def __init__(self, pubsub: str, topics: List[str], port: int = settings.GRPC_APP_PORT):
+    def __init__(self, pubsub: str, topics: list[str], port: int = settings.GRPC_APP_PORT):
         self.app = App()
         self.port = port
         self.pubsub = pubsub

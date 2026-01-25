@@ -5,7 +5,6 @@ import mimetypes
 from pathlib import Path
 
 import pytest
-
 from vibe_agent.storage.asset_management import AssetManager
 from vibe_core.data import AssetVibe
 

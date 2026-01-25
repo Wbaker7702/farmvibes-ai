@@ -2,10 +2,9 @@
 # Licensed under the MIT License.
 
 from dataclasses import asdict
-from typing import Any, Dict
+from typing import Any
 
 import pytest
-
 from vibe_common.messaging import WorkMessage
 from vibe_core.datamodel import RunConfig, RunDetails, RunStatus, SpatioTemporalJson
 from vibe_dev.testing import anyio_backend
@@ -19,7 +18,7 @@ from vibe_dev.testing.workflow_fixtures import (
 
 
 @pytest.fixture
-def run_config(workflow_execution_message: WorkMessage) -> Dict[str, Any]:
+def run_config(workflow_execution_message: WorkMessage) -> dict[str, Any]:
     run_id = workflow_execution_message.header.run_id
     spatio_temporal_json = {
         "end_date": "2019-02-03T00:00:00",

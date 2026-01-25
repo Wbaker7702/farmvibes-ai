@@ -17,7 +17,7 @@ from abc import ABC, abstractmethod
 from dataclasses import asdict
 from datetime import datetime
 from enum import auto
-from typing import Any, Dict, List, Optional, Tuple, TypeVar, Union, cast, overload
+from typing import Any, TypeVar, Union, cast, overload
 from urllib.parse import urljoin
 
 import requests
@@ -81,7 +81,7 @@ TASK_SORT_KEY = "submission_time"
 """Key for sorting tasks."""
 
 T = TypeVar("T", bound=BaseVibe, covariant=True)
-InputData = Union[Dict[str, Union[T, List[T]]], List[T], T]
+InputData = Union[dict[str, T | list[T]], list[T], T]
 
 
 class ClusterType(StrEnum):
@@ -106,7 +106,7 @@ class Client(ABC):
     """An abstract base class for clients."""
 
     @abstractmethod
-    def list_workflows(self) -> List[str]:
+    def list_workflows(self) -> list[str]:
         """List all available workflows.
 
         Returns:
@@ -123,7 +123,7 @@ class Client(ABC):
         self,
         workflow: str,
         geometry: BaseGeometry,
-        time_range: Tuple[datetime, datetime],
+        time_range: tuple[datetime, datetime],
     ) -> WorkflowRun:
         """Run a workflow.
 
@@ -150,7 +150,7 @@ class FarmvibesAiClient(Client):
 
     """
 
-    default_headers: Dict[str, str] = {
+    default_headers: dict[str, str] = {
         "Accept": "application/json",
         "Content-Type": "application/json",
     }
@@ -190,13 +190,13 @@ class FarmvibesAiClient(Client):
 
     def _form_payload(
         self,
-        workflow: Union[str, Dict[str, Any]],
-        parameters: Optional[Dict[str, Any]],
-        geometry: Optional[BaseGeometry],
-        time_range: Optional[Tuple[datetime, datetime]],
-        input_data: Optional[InputData[T]],
+        workflow: str | dict[str, Any],
+        parameters: dict[str, Any] | None,
+        geometry: BaseGeometry | None,
+        time_range: tuple[datetime, datetime] | None,
+        input_data: InputData[T] | None,
         run_name: str,
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Form a payload dictionary for submitting a workflow run.
 
         Args:
@@ -254,7 +254,7 @@ class FarmvibesAiClient(Client):
 
         """
         metrics = self.get_system_metrics()
-        df = cast(Optional[int], metrics.get("disk_free", None))
+        df = cast(int | None, metrics.get("disk_free", None))
         if df is not None and df < DISK_FREE_THRESHOLD_BYTES:
             warnings.warn(
                 "The FarmVibes.AI cache is running low on disk space "
@@ -264,7 +264,7 @@ class FarmvibesAiClient(Client):
                 category=RuntimeWarning,
             )
 
-    def list_workflows(self) -> List[str]:
+    def list_workflows(self) -> list[str]:
         """List all available workflows on the FarmVibes.AI service.
 
         This method returns a list of workflow names that can be used to
@@ -276,7 +276,7 @@ class FarmvibesAiClient(Client):
         """
         return self._request("GET", "v0/workflows")
 
-    def describe_workflow(self, workflow_name: str) -> Dict[str, Any]:
+    def describe_workflow(self, workflow_name: str) -> dict[str, Any]:
         """Describe a workflow.
 
         This method returns a dictionary containing the description of a
@@ -300,7 +300,7 @@ class FarmvibesAiClient(Client):
 
         param_descriptions = desc["description"]["parameters"]
         for p, d in param_descriptions.items():
-            if isinstance(d, List):
+            if isinstance(d, list):
                 param_descriptions[p] = d[0]
 
         desc["description"] = TaskDescription(**desc["description"])
@@ -439,8 +439,8 @@ class FarmvibesAiClient(Client):
 
     def list_runs(
         self,
-        ids: Optional[Union[str, List[str]]] = None,
-        fields: Optional[Union[str, List[str]]] = None,
+        ids: str | list[str] | None = None,
+        fields: str | list[str] | None = None,
     ):
         """List workflow runs on the FarmVibes.AI service.
 
@@ -479,7 +479,7 @@ class FarmvibesAiClient(Client):
         run = self.list_runs(id, fields=fields)[0]
         return VibeWorkflowRun(*(run[f] for f in fields), self)  # type: ignore
 
-    def get_last_runs(self, n: int) -> List["VibeWorkflowRun"]:
+    def get_last_runs(self, n: int) -> list["VibeWorkflowRun"]:
         """Get the last 'n' workflow runs.
 
         This method returns a list of :class:`VibeWorkflowRun` objects containing
@@ -546,33 +546,33 @@ class FarmvibesAiClient(Client):
     @overload
     def run(
         self,
-        workflow: Union[str, Dict[str, Any]],
+        workflow: str | dict[str, Any],
         name: str,
         *,
         geometry: BaseGeometry,
-        time_range: Tuple[datetime, datetime],
-        parameters: Optional[Dict[str, Any]] = None,
+        time_range: tuple[datetime, datetime],
+        parameters: dict[str, Any] | None = None,
     ) -> "VibeWorkflowRun": ...
 
     @overload
     def run(
         self,
-        workflow: Union[str, Dict[str, Any]],
+        workflow: str | dict[str, Any],
         name: str,
         *,
         input_data: InputData[T],
-        parameters: Optional[Dict[str, Any]] = None,
+        parameters: dict[str, Any] | None = None,
     ) -> "VibeWorkflowRun": ...
 
     def run(
         self,
-        workflow: Union[str, Dict[str, Any]],
+        workflow: str | dict[str, Any],
         name: str,
         *,
-        geometry: Optional[BaseGeometry] = None,
-        time_range: Optional[Tuple[datetime, datetime]] = None,
-        input_data: Optional[InputData[T]] = None,
-        parameters: Optional[Dict[str, Any]] = None,
+        geometry: BaseGeometry | None = None,
+        time_range: tuple[datetime, datetime] | None = None,
+        input_data: InputData[T] | None = None,
+        parameters: dict[str, Any] | None = None,
     ) -> "VibeWorkflowRun":
         """Run a workflow.
 
@@ -627,11 +627,11 @@ class FarmvibesAiClient(Client):
 
     def _loop_update_monitor_table(
         self,
-        runs: List["VibeWorkflowRun"],
+        runs: list["VibeWorkflowRun"],
         monitor: VibeWorkflowRunMonitor,
         refresh_time_s: int,
         refresh_warnings_time_min: int,
-        timeout_min: Optional[int],
+        timeout_min: int | None,
     ):
         stop_monitoring = False
         time_start = last_warning_refresh = time.monotonic()
@@ -674,10 +674,10 @@ class FarmvibesAiClient(Client):
 
     def monitor(
         self,
-        runs: Union[List["VibeWorkflowRun"], "VibeWorkflowRun", int] = 1,
+        runs: Union[list["VibeWorkflowRun"], "VibeWorkflowRun", int] = 1,
         refresh_time_s: int = 1,
         refresh_warnings_time_min: int = 5,
-        timeout_min: Optional[int] = None,
+        timeout_min: int | None = None,
         detailed_task_info: bool = False,
     ) -> None:
         """Monitor workflow runs.
@@ -710,7 +710,7 @@ class FarmvibesAiClient(Client):
         if isinstance(runs, VibeWorkflowRun):
             runs = [runs]
 
-        runs = cast(List[VibeWorkflowRun], runs)
+        runs = cast(list[VibeWorkflowRun], runs)
 
         if len(runs) == 0:
             raise ValueError("At least one workflow run must be provided.")
@@ -745,7 +745,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         id: str,
         name: str,
         workflow: str,
-        parameters: Dict[str, Any],
+        parameters: dict[str, Any],
         client: FarmvibesAiClient,
     ):
         """Instantiate a new VibeWorkflowRun."""
@@ -759,7 +759,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         self._output = None
         self._task_details = None
 
-    def _convert_output(self, output: Dict[str, Any]) -> BaseVibeDict:
+    def _convert_output(self, output: dict[str, Any]) -> BaseVibeDict:
         """Convert the output of the workflow run to a :class:`BaseVibeDict`.
 
         This method takes the output of the workflow run as a dictionary and
@@ -779,7 +779,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         converter = StacConverter()
         return {k: converter.from_stac_item(deserialize_stac(v)) for k, v in output.items()}
 
-    def _convert_task_details(self, details: Dict[str, Any]) -> Dict[str, RunDetails]:
+    def _convert_task_details(self, details: dict[str, Any]) -> dict[str, RunDetails]:
         """Convert the task details of the workflow run to a :class:`RunDetails` dictionary.
 
         This method takes the task details of the workflow run as a dictionary and converts
@@ -806,8 +806,8 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
 
     def _block_until_status(
         self,
-        block_until_statuses: List[RunStatus],
-        timeout_s: Optional[int] = None,
+        block_until_statuses: list[RunStatus],
+        timeout_s: int | None = None,
     ) -> "VibeWorkflowRun":
         """Block until the workflow run has a status that has been specified.
 
@@ -846,7 +846,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         return self._status
 
     @property
-    def task_details(self) -> Dict[str, RunDetails]:
+    def task_details(self) -> dict[str, RunDetails]:
         """Get the task details of the workflow run."""
         if self._task_details is not None:
             return self._task_details
@@ -859,13 +859,13 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         return task_details
 
     @property
-    def task_status(self) -> Dict[str, str]:
+    def task_status(self) -> dict[str, str]:
         """Get the task status of the workflow run."""
         details = self.task_details
         return {k: v.status for k, v in details.items()}
 
     @property
-    def output(self) -> Optional[BaseVibeDict]:
+    def output(self) -> BaseVibeDict | None:
         """Get the output of the workflow run."""
         if self._output is not None:
             return self._output
@@ -877,7 +877,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         return self._output
 
     @property
-    def reason(self) -> Optional[str]:
+    def reason(self) -> str | None:
         """Get the reason of the workflow run.
 
         The reason is a string that describes the status of the workflow run.
@@ -932,7 +932,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
 
     def block_until_cancelled(
         self,
-        timeout_s: Optional[int] = None,
+        timeout_s: int | None = None,
     ) -> "VibeWorkflowRun":
         """Block until the workflow run is cancelled, with an optional timeout in seconds.
 
@@ -952,7 +952,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
 
     def block_until_complete(
         self,
-        timeout_s: Optional[int] = None,
+        timeout_s: int | None = None,
     ) -> "VibeWorkflowRun":
         """Block until the workflow run execution completes or fails.
 
@@ -974,7 +974,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
 
     def block_until_deleted(
         self,
-        timeout_s: Optional[int] = None,
+        timeout_s: int | None = None,
     ) -> "VibeWorkflowRun":
         """Block until the workflow run is deleted, with an optional timeout in seconds.
 
@@ -996,7 +996,7 @@ class VibeWorkflowRun(WorkflowRun, MonitoredWorkflowRun):
         self,
         refresh_time_s: int = 1,
         refresh_warnings_time_min: int = 5,
-        timeout_min: Optional[int] = None,
+        timeout_min: int | None = None,
         detailed_task_info: bool = False,
     ):
         """Monitor the workflow run.
@@ -1046,7 +1046,7 @@ def get_local_service_url() -> str:
 
     """
     try:
-        with open(FARMVIBES_AI_SERVICE_URL_PATH, "r") as fp:
+        with open(FARMVIBES_AI_SERVICE_URL_PATH) as fp:
             return fp.read().strip()
     except FileNotFoundError:
         return FALLBACK_SERVICE_URL
@@ -1059,7 +1059,7 @@ def get_remote_service_url() -> str:
         The remote service URL.
 
     """
-    with open(FARMVIBES_AI_REMOTE_SERVICE_URL_PATH, "r") as fp:
+    with open(FARMVIBES_AI_REMOTE_SERVICE_URL_PATH) as fp:
         return fp.read().strip()
 
 
@@ -1078,7 +1078,7 @@ def get_vibe_client(url: str) -> FarmvibesAiClient:
     return FarmvibesAiClient(url)
 
 
-def get_default_vibe_client(type: Union[str, ClusterType] = "") -> FarmvibesAiClient:
+def get_default_vibe_client(type: str | ClusterType = "") -> FarmvibesAiClient:
     """Get the default vibe client.
 
     If given a cluster type, it will try to connect to a cluster of that type assuming the data

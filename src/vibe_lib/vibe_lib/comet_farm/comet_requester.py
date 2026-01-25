@@ -3,7 +3,7 @@
 
 import json
 from queue import Queue
-from typing import Any, Dict, Optional
+from typing import Any
 
 import xmltodict
 from pyngrok import ngrok
@@ -21,13 +21,13 @@ class CometRequester:
     def get_comet_raw_output(self, queue: "Queue[str]") -> str:
         return queue.get(timeout=TIMEOUT_IN_SECONDS * 60)
 
-    def parse_comet_response(self, raw_comet_response: str) -> Dict[str, Any]:
+    def parse_comet_response(self, raw_comet_response: str) -> dict[str, Any]:
         comet_xml = xmltodict.parse(raw_comet_response)
         comet_json = json.loads(json.dumps(comet_xml))
         return comet_json
 
     def run_comet_request(self, request_str: str) -> str:
-        queue: "Queue[str]" = Queue()
+        queue: Queue[str] = Queue()
         server = CometHTTPServer(queue, self.comet_request, request_str)
         comet_response = ""
         try:
@@ -35,7 +35,7 @@ class CometRequester:
             comet_response = self.get_comet_raw_output(queue)
             comet_json = self.parse_comet_response(comet_response)
 
-            carbon_offset: Optional[str] = None
+            carbon_offset: str | None = None
             # deriving the carbon offset
             cr = CometResponse(**comet_json)
             cLand = cr.day.cropland

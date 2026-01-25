@@ -7,13 +7,12 @@ import shutil
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Any, List, Optional
+from typing import Any
 
 from azure.core.credentials import TokenCredential
 from azure.identity import DefaultAzureCredential
 from azure.storage.blob import BlobClient, BlobProperties, BlobServiceClient, ContainerClient
 from hydra_zen import MISSING, builds
-
 from vibe_common.constants import DEFAULT_BLOB_ASSET_MANAGER_CONTAINER
 from vibe_common.tokens import BlobTokenManagerConnectionString, BlobTokenManagerCredentialed
 from vibe_core.file_downloader import download_file
@@ -116,7 +115,7 @@ class LocalFileAssetManager(AssetManager):
 # delete) operation, then we should invalidate the cache of this function by calling its
 # cache_clear() method.
 @lru_cache(maxsize=CACHE_SIZE)
-def cached_blob_list_by_prefix(client: ContainerClient, guid: str) -> List[BlobProperties]:
+def cached_blob_list_by_prefix(client: ContainerClient, guid: str) -> list[BlobProperties]:
     return list(client.list_blobs(name_starts_with=guid))
 
 
@@ -130,7 +129,7 @@ class BlobServiceProviderWithCredentials(BlobServiceProvider):
     def __init__(
         self,
         storage_account_url: str,
-        credential: Optional[TokenCredential] = None,
+        credential: TokenCredential | None = None,
     ):
         self.credential = DefaultAzureCredential() if credential is None else credential
         self.client = BlobServiceClient(storage_account_url, self.credential)
@@ -155,7 +154,7 @@ class BlobAssetManager(AssetManager):
         storage_account_url: str = "",
         storage_account_connection_string: str = "",
         asset_container_name: str = DEFAULT_BLOB_ASSET_MANAGER_CONTAINER,
-        credential: Optional[TokenCredential] = None,
+        credential: TokenCredential | None = None,
         max_upload_concurrency: int = 6,
     ):
         self.logger = logging.getLogger(self.__class__.__name__)
@@ -196,7 +195,7 @@ class BlobAssetManager(AssetManager):
     def _join(*args: str):
         return BlobAssetManager.blob_delimiter.join(args)
 
-    def _list(self, guid: str) -> List[BlobProperties]:
+    def _list(self, guid: str) -> list[BlobProperties]:
         listed_blob = cached_blob_list_by_prefix(self.container, guid)
         if len(listed_blob) > 1:
             ValueError(f"Encountered more than one asset with id {guid}")

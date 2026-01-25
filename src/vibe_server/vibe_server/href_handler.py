@@ -3,11 +3,10 @@
 
 from abc import ABC, abstractmethod
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import Union
 
 from azure.core.credentials import TokenCredential
 from pystac import Asset, Item
-
 from vibe_common.messaging import OpIOType
 from vibe_common.tokens import BlobTokenManagerConnectionString, BlobTokenManagerCredentialed
 from vibe_core.data.utils import deserialize_stac, serialize_stac
@@ -26,7 +25,7 @@ class HrefHandler(ABC):
             self._update_asset(assets[asset])
         return item
 
-    def _parse_items(self, obj: Union[Item, List[Item]]) -> Union[Item, List[Item]]:
+    def _parse_items(self, obj: Item | list[Item]) -> Item | list[Item]:
         if isinstance(obj, Item):
             return self._parse_item(obj)
         else:
@@ -62,7 +61,7 @@ class LocalHrefHandler(HrefHandler):
 
 class BlobHrefHandler(HrefHandler):
     def __init__(
-        self, credential: Optional[TokenCredential] = None, connection_string: Optional[str] = None
+        self, credential: TokenCredential | None = None, connection_string: str | None = None
     ):
         super().__init__()
         if connection_string is not None:

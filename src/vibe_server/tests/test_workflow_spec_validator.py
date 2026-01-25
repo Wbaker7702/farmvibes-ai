@@ -2,7 +2,6 @@
 # Licensed under the MIT License.
 
 import pytest
-
 from vibe_dev.testing.fake_workflows_fixtures import get_fake_workflow_path
 from vibe_server.workflow.spec_parser import WorkflowParser
 from vibe_server.workflow.spec_validator import WorkflowSpecValidator

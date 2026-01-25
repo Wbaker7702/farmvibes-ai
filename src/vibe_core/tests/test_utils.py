@@ -3,11 +3,10 @@
 
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Dict, List, Tuple, cast
+from typing import Any, cast
 
 import pytest
 from shapely import geometry as shpg
-
 from vibe_core.data import CategoricalRaster, Raster, RasterSequence
 from vibe_core.data.core_types import BaseVibe, DataVibe, DataVibeType, TimeSeries
 from vibe_core.data.utils import (
@@ -49,7 +48,7 @@ def input_pair(request: pytest.FixtureRequest):
 
 @pytest.mark.parametrize("repeats", (1, 10))
 @pytest.mark.parametrize("input_pair", ("base", "vibe", "raster"), indirect=True)
-def test_serialize_basevibe(input_pair: Tuple[BaseVibe, Dict[str, Any]], repeats: int):
+def test_serialize_basevibe(input_pair: tuple[BaseVibe, dict[str, Any]], repeats: int):
     input, serial = input_pair
     assert serialize_input(input) == serial
     input_list = [input for _ in range(repeats)]
@@ -79,23 +78,23 @@ def test_most_specific_type_incompatible_fails():
 
 
 def test_most_specific_type_container():
-    assert get_most_specific_type(cast(List[DataVibeType], [DataVibe, List[DataVibe]])) is DataVibe
+    assert get_most_specific_type(cast(list[DataVibeType], [DataVibe, list[DataVibe]])) is DataVibe
     assert (
-        get_most_specific_type(cast(List[DataVibeType], [List[DataVibe], List[DataVibe]]))
-        is List[DataVibe]
+        get_most_specific_type(cast(list[DataVibeType], [list[DataVibe], list[DataVibe]]))
+        is list[DataVibe]
     )
     assert (
-        get_most_specific_type(cast(List[DataVibeType], [List[CategoricalRaster], Raster]))
+        get_most_specific_type(cast(list[DataVibeType], [list[CategoricalRaster], Raster]))
         is CategoricalRaster
     )
     assert (
-        get_most_specific_type(cast(List[DataVibeType], [List[CategoricalRaster], List[Raster]]))
-        is List[CategoricalRaster]
+        get_most_specific_type(cast(list[DataVibeType], [list[CategoricalRaster], list[Raster]]))
+        is list[CategoricalRaster]
     )
 
 
 @pytest.mark.parametrize("input_pair", ("base", "vibe", "raster"), indirect=True)
-def test_serialize_deserialize_stac(input_pair: Tuple[BaseVibe, Dict[str, Any]]):
+def test_serialize_deserialize_stac(input_pair: tuple[BaseVibe, dict[str, Any]]):
     input, serial = input_pair
     converter = StacConverter()
     serialized = converter.to_stac_item(input)

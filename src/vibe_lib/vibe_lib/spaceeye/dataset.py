@@ -14,8 +14,9 @@ into memory.
 """
 
 import logging
+from collections.abc import Callable
 from datetime import datetime, timedelta
-from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple, TypeVar, Union, cast
+from typing import Any, NamedTuple, TypeVar, Union, cast
 
 import geopandas as gpd
 import numpy as np
@@ -27,7 +28,6 @@ from rasterio.windows import Window
 from rasterio.windows import transform as window_transform
 from shapely.geometry.base import BaseGeometry
 from torch.utils.data import Dataset
-
 from vibe_core.data import Sentinel1Raster, Sentinel2Raster
 from vibe_core.data.core_types import AssetVibe
 from vibe_core.data.sentinel import (
@@ -49,11 +49,11 @@ class Dims(NamedTuple):
     time: int
 
 
-Interval = Tuple[int, int]
+Interval = tuple[int, int]
 
-DatasetReturnType = Tuple[
-    Dict[str, NDArray[Any]],
-    Dict[str, Union[Window, Interval, Tuple[Interval, Interval, Interval]]],
+DatasetReturnType = tuple[
+    dict[str, NDArray[Any]],
+    dict[str, Window | Interval | tuple[Interval, Interval, Interval]],
 ]
 
 TileSequenceData = Union[
@@ -68,7 +68,7 @@ NDArrayInt = NDArray[np.int_]
 
 def get_read_intervals(
     dim_size: int, chip_size: int, step: int, offset: int
-) -> Tuple[NDArrayInt, NDArrayInt]:
+) -> tuple[NDArrayInt, NDArrayInt]:
     """
     Divide total dim size in intervals by using an approximate step
     Actual step is computed by rounding the step so that the number of windows
@@ -97,7 +97,7 @@ def get_read_intervals(
 
 def get_write_intervals(
     dim_size: int, chip_size: int, step: int, offset: int
-) -> Tuple[Tuple[NDArrayInt, NDArrayInt], Tuple[NDArrayInt, NDArrayInt]]:
+) -> tuple[tuple[NDArrayInt, NDArrayInt], tuple[NDArrayInt, NDArrayInt]]:
     """
     Divide total dim size in non-overlapping intervals which divide the overlap
     sections according to proximity to the center of the interval
@@ -113,7 +113,7 @@ def get_write_intervals(
 
 def get_read_windows(
     width: int, height: int, time_length: int, chip_size: Dims, step: Dims, offset: Dims
-) -> List[Tuple[Window, Interval]]:
+) -> list[tuple[Window, Interval]]:
     """
     Generate read windows for a tensor with width, height, and time_length.
     The windows are generated according to chip_size, step and offset (for all three dimensions).
@@ -132,7 +132,7 @@ def get_read_windows(
 
 def get_write_windows(
     width: int, height: int, time_length: int, chip_size: Dims, step: Dims
-) -> Tuple[List[Tuple[Window, Interval]], List[Tuple[Interval, Interval, Interval]]]:
+) -> tuple[list[tuple[Window, Interval]], list[tuple[Interval, Interval, Interval]]]:
     """
     Generate write windows for a tensor with width, height, and time_length.
     The windows are generated according to chip_size and step (for all three dimensions).
@@ -164,8 +164,8 @@ def get_write_windows(
 
 
 def adjust_dim(
-    window_dim: float, window_ranges: Tuple[float, float], chip_dim: float, raster_bounds: float
-) -> Tuple[float, float]:
+    window_dim: float, window_ranges: tuple[float, float], chip_dim: float, raster_bounds: float
+) -> tuple[float, float]:
     """
     Adjust a window's dimension (width or height) to make sure the window reaches the chip size
     while still within the raster bounds.
@@ -206,14 +206,14 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
 
     def __init__(
         self,
-        s1_items: Optional[Sentinel1RasterTileSequence],
+        s1_items: Sentinel1RasterTileSequence | None,
         s2_items: Sentinel2RasterTileSequence,
         cloud_masks: Sentinel2CloudMaskTileSequence,
-        time_range: Tuple[datetime, datetime],
+        time_range: tuple[datetime, datetime],
         geometry: BaseGeometry,
         chip_size: Dims,
-        overlap: Tuple[float, float, float],
-        s2_bands: List[int],
+        overlap: tuple[float, float, float],
+        s2_bands: list[int],
         min_clear_ratio: float,
         normalize_illuminance: bool,
     ):
@@ -280,9 +280,9 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
         valid_idx = [idx for idx in self.s2_indices if idx != -1]
 
         if valid_idx:
-            self.read_windows = cast(List[Tuple[Window, Interval]], read_windows)
-            self.write_windows = cast(List[Tuple[Window, Interval]], write_windows)
-            self.chip_slices = cast(List[Tuple[Interval, Interval, Interval]], chip_slices)
+            self.read_windows = cast(list[tuple[Window, Interval]], read_windows)
+            self.write_windows = cast(list[tuple[Window, Interval]], write_windows)
+            self.chip_slices = cast(list[tuple[Interval, Interval, Interval]], chip_slices)
         else:
             self.read_windows, self.write_windows, self.chip_slices = [], [], []
         assert len(self.read_windows) == len(self.write_windows) == len(self.chip_slices)
@@ -310,7 +310,7 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
         LOGGER.info(f"Adjusting from {window} to {new_win}")
         return new_win
 
-    def _get_indices(self, sequence: TileSequenceData) -> List[int]:
+    def _get_indices(self, sequence: TileSequenceData) -> list[int]:
         """
         Get timestep indices for each asset in the sequence.
         Assuming daily predictions here. Not supporting multiple day intervals.
@@ -333,7 +333,7 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
         self,
         s2_sequence: Sentinel2RasterTileSequence,
         cloud_mask_sequence: Sentinel2CloudMaskTileSequence,
-    ) -> List[int]:
+    ) -> list[int]:
         """
         Get indices and remove items that have too much cloud cover. To do so,
         we consider that each asset in the same (ordered) position in s2_sequence
@@ -381,7 +381,7 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
 
     @staticmethod
     def _read_data(
-        file_ref: str, window: Window, bands: Optional[List[int]] = None
+        file_ref: str, window: Window, bands: list[int] | None = None
     ) -> NDArray[Any]:
         """
         Read a window of data from a file
@@ -395,7 +395,7 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
         s2_asset: AssetVibe,
         window: Window,
         cloud_mask_asset: AssetVibe,
-    ) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+    ) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
         """
         Read a window sentinel 2 data and the associated cloud mask
         """
@@ -424,7 +424,7 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
 
     def _read_s1(
         self, s1_asset: AssetVibe, window: Window, _
-    ) -> Tuple[NDArray[np.float32], NDArray[np.bool8]]:
+    ) -> tuple[NDArray[np.float32], NDArray[np.bool8]]:
         filepath = s1_asset.url
         s1 = self._read_data(filepath, window, None)
         s1_available = np.sum(np.abs(s1), axis=0) > 0
@@ -434,15 +434,15 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
 
     def _get_data_array(
         self,
-        items: List[AssetVibe],
-        mask_items: List[Optional[AssetVibe]],
-        indices: List[int],
+        items: list[AssetVibe],
+        mask_items: list[AssetVibe | None],
+        indices: list[int],
         read_times: Interval,
         read_window: Window,
         read_callback: Callable[
-            [AssetVibe, Window, Optional[AssetVibe]], Tuple[NDArray[np.float32], NDArray[Any]]
+            [AssetVibe, Window, AssetVibe | None], tuple[NDArray[np.float32], NDArray[Any]]
         ],
-    ) -> Tuple[NDArray[np.float32], NDArray[Any]]:
+    ) -> tuple[NDArray[np.float32], NDArray[Any]]:
         """
         Get data array which will be used as input to the network.
         This is done by selecting data inside the time range of the input
@@ -511,7 +511,7 @@ class SpaceEyeReader(Dataset[DatasetReturnType]):
             s1_data, s1_mask = self._get_data_array(
                 s1_sorted_assets,
                 [None for _ in range(len(s1_sorted_assets))],
-                cast(List[int], self.s1_indices),
+                cast(list[int], self.s1_indices),
                 read_times,
                 read_window,
                 self._read_s1,

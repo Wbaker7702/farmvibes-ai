@@ -4,14 +4,13 @@
 from asyncio.queues import Queue
 from dataclasses import asdict
 from datetime import datetime
-from typing import Any, Dict, Optional, Tuple, cast
+from typing import Any, cast
 from unittest.mock import AsyncMock, Mock, patch
 from uuid import UUID
 from uuid import uuid4 as uuid
 
 import pytest
 from cloudevents.sdk.event import v1
-
 from vibe_common.constants import STATUS_PUBSUB_TOPIC, WORKFLOW_REQUEST_PUBSUB_TOPIC
 from vibe_common.dropdapr import TopicEventResponseStatus
 from vibe_common.messaging import (
@@ -45,7 +44,7 @@ from vibe_server.workflow.workflow import GraphNodeType, Workflow
 
 def make_test_message(
     workflow_name: str,
-    params: Optional[Dict[str, Any]],
+    params: dict[str, Any] | None,
     fake_ops_dir: str,  # noqa
     fake_workflows_dir: str,  # noqa
 ) -> WorkflowExecutionMessage:
@@ -72,7 +71,7 @@ def make_test_message(
 @patch("vibe_common.statestore.StateStore.retrieve")
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
-async def test_orchestrator_add_output(store: Mock, retrieve: Mock, run_config: Dict[str, Any]):
+async def test_orchestrator_add_output(store: Mock, retrieve: Mock, run_config: dict[str, Any]):
     retrieve.side_effect = lambda _: run_config
     output = cast(OpIOType, {"some-op": {"data": "fake"}})
     statestore = StateStore()
@@ -84,7 +83,7 @@ async def test_orchestrator_add_output(store: Mock, retrieve: Mock, run_config: 
 @patch("vibe_common.statestore.StateStore.retrieve")
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
-async def test_orchestrator_fail_workflow(store: Mock, retrieve: Mock, run_config: Dict[str, Any]):
+async def test_orchestrator_fail_workflow(store: Mock, retrieve: Mock, run_config: dict[str, Any]):
     retrieve.side_effect = lambda _: run_config
     orchestrator = Orchestrator()
     reason = "fake reason"
@@ -223,7 +222,7 @@ async def test_orchestrator_startup_dapr_not_stared(retrieve: Mock):
 @patch("vibe_common.statestore.StateStore.retrieve")
 @pytest.mark.anyio
 async def test_orchestrator_startup_sees_no_unfinished_runs(
-    retrieve: Mock, retrieve_bulk: Mock, run_config: Dict[str, Any]
+    retrieve: Mock, retrieve_bulk: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = [run_config["id"]]
     run_config["details"]["status"] = RunStatus.done
@@ -247,7 +246,7 @@ async def test_orchestrator_startup_sees_unfinished_runs(
     store: Mock,
     retrieve: Mock,
     retrieve_bulk: Mock,
-    run_config: Dict[str, Any],
+    run_config: dict[str, Any],
     fake_ops_dir: str,
     fake_workflows_dir: str,
 ):
@@ -315,7 +314,7 @@ async def test_orchestrator_cancel_run(
 async def test_build_workflow_with_params(
     fake_ops_dir: str,  # noqa
     fake_workflows_dir: str,  # noqa
-    params: Optional[Dict[str, Any]],
+    params: dict[str, Any] | None,
 ):
     msg = make_test_message("resolve_params", params, fake_ops_dir, fake_workflows_dir)
     manager = WorkflowRunManager(
@@ -340,7 +339,7 @@ async def test_build_workflow_with_params(
 @pytest.mark.anyio
 async def test_build_workflow_invalid_params_update_status(
     update: Mock,
-    wf_params: Tuple[str, Dict[str, Any]],
+    wf_params: tuple[str, dict[str, Any]],
     fake_ops_dir: str,  # noqa
     fake_workflows_dir: str,  # noqa
 ):
@@ -376,7 +375,7 @@ async def test_run_workflow_that_will_fail(
     bpr: Mock,
     fake_ops_dir: str,  # noqa
     fake_workflows_dir: str,  # noqa
-    run_config: Dict[str, Any],
+    run_config: dict[str, Any],
 ):
     converter = StacConverter()
 
@@ -412,11 +411,11 @@ async def test_run_workflow_that_will_fail(
             for k, v in op.spec.output_spec.items()
         }
 
-    def store_side_effect(key: str, obj: Any, _: Optional[str] = None):  # type: ignore
+    def store_side_effect(key: str, obj: Any, _: str | None = None):  # type: ignore
         nonlocal run_config
         run_config = obj
 
-    def retrieve_side_effect(key: str, _: Optional[str] = None):  # type: ignore
+    def retrieve_side_effect(key: str, _: str | None = None):  # type: ignore
         return run_config
 
     store.side_effect = store_side_effect

@@ -5,7 +5,7 @@ import logging
 import re
 import time
 from abc import ABC, abstractmethod
-from typing import Any, Optional
+from typing import Any
 
 from azure.core.credentials import TokenCredential
 from azure.core.exceptions import ResourceNotFoundError, ServiceRequestError
@@ -69,7 +69,7 @@ class DaprSecretProvider(SecretProvider):
 
 
 class AzureSecretProvider(SecretProvider):
-    def __init__(self, credential: Optional[TokenCredential] = None):
+    def __init__(self, credential: TokenCredential | None = None):
         super().__init__()
         self.__credential = credential
 
@@ -129,7 +129,7 @@ def retrieve_dapr_secret(
 
 
 def retrieve_keyvault_secret(
-    keyvault_name: str, secret_name: str, cred: Optional[TokenCredential] = None
+    keyvault_name: str, secret_name: str, cred: TokenCredential | None = None
 ):
     cred = cred or DefaultAzureCredential()
     kv = SecretClient(keyvault_name, credential=cred)

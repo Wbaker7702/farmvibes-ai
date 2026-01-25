@@ -1,11 +1,9 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Dict
 from unittest.mock import Mock, patch
 
 import pytest
-
 from vibe_lib.airbus import AirBusAPI, Constellation
 
 
@@ -34,21 +32,21 @@ def unkown_status():
 
 
 @patch("vibe_lib.airbus.AirBusAPI.get_order_by_id")
-def test_ok_order(mock_handle: Mock, api: AirBusAPI, delivered_status: Dict[str, str]):
+def test_ok_order(mock_handle: Mock, api: AirBusAPI, delivered_status: dict[str, str]):
     mock_handle.return_value = delivered_status
     api.block_until_order_delivered("order_id")
     mock_handle.assert_called_once_with("order_id")
 
 
 @patch("vibe_lib.airbus.AirBusAPI.get_order_by_id")
-def test_unexpected_order_status(mock_handle: Mock, api: AirBusAPI, unkown_status: Dict[str, str]):
+def test_unexpected_order_status(mock_handle: Mock, api: AirBusAPI, unkown_status: dict[str, str]):
     mock_handle.return_value = unkown_status
     with pytest.raises(ValueError):
         api.block_until_order_delivered("order_id")
 
 
 @patch("vibe_lib.airbus.AirBusAPI.get_order_by_id")
-def test_timeout(mock_handle: Mock, api: AirBusAPI, ordered_status: Dict[str, str]):
+def test_timeout(mock_handle: Mock, api: AirBusAPI, ordered_status: dict[str, str]):
     mock_handle.return_value = ordered_status
     with pytest.raises(RuntimeError):
         api.block_until_order_delivered("order_id")

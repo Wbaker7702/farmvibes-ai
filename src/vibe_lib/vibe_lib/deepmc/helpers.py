@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, Optional
+from typing import Any
 
 import numpy as np
 import torch
@@ -33,7 +33,7 @@ def positional_encoding(position: int, d_model: int) -> Tensor:
 
 
 def attn(
-    q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, mask: Optional[torch.Tensor] = None
+    q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, mask: torch.Tensor | None = None
 ) -> Tensor:
     sim = torch.einsum("b i d, b j d -> b i j", q, k)
 

@@ -6,12 +6,12 @@ import gc
 import logging
 from abc import ABC, abstractmethod
 from collections import defaultdict
+from collections.abc import Awaitable, Callable, Iterable
 from enum import auto
-from typing import Any, Awaitable, Callable, Dict, Iterable, List, Protocol, Set, Tuple, cast
+from typing import Any, Protocol, cast
 from uuid import UUID, uuid4
 
 from fastapi_utils.enums import StrEnum
-
 from vibe_core.data.core_types import OpIOType
 from vibe_core.data.utils import is_vibe_list
 from vibe_core.utils import ensure_list
@@ -47,11 +47,11 @@ class WorkflowChange(StrEnum):
 
 
 class OpParallelism:
-    parallel_edges: Set[EdgeType] = {EdgeType.parallel, EdgeType.scatter}
+    parallel_edges: set[EdgeType] = {EdgeType.parallel, EdgeType.scatter}
 
     def __init__(
         self,
-        in_edges: List[EdgeLabel],
+        in_edges: list[EdgeLabel],
         op: GraphNodeType,
         run_task: Callable[[GraphNodeType, OpIOType, UUID, int], Awaitable[OpIOType]],
         update_state_callback: WorkflowCallback = NoOpStateChange,
@@ -65,13 +65,13 @@ class OpParallelism:
     def is_parallel(self, edge: EdgeLabel) -> bool:
         return edge.type in self.parallel_edges
 
-    def fan_in(self, inputs: List[OpIOType]) -> OpIOType:
+    def fan_in(self, inputs: list[OpIOType]) -> OpIOType:
         if any(self.is_parallel(edge) for edge in self.in_edges):
             # Op is running in parallel so we collate the outputs
             outputs: OpIOType = {k: [] for k in inputs[0]}
             for input in inputs:
                 for key, value in outputs.items():
-                    cast(List[Dict[str, Any]], value).append(cast(Dict[str, Any], input[key]))
+                    cast(list[dict[str, Any]], value).append(cast(dict[str, Any], input[key]))
             return outputs
         # Op is single, so we just return the output
         if len(inputs) > 1:
@@ -79,7 +79,7 @@ class OpParallelism:
         return inputs[0]
 
     @staticmethod
-    def align(**kwargs: Any) -> Iterable[Tuple[Any, ...]]:
+    def align(**kwargs: Any) -> Iterable[tuple[Any, ...]]:
         input_lens = {n: len(arg) for n, arg in kwargs.items() if len(arg) != 1}
         lens = set(input_lens.values())
         if len(lens) > 1:
@@ -88,7 +88,7 @@ class OpParallelism:
         for i in range(1 if len(lens) == 0 else max(lens)):
             yield tuple((arg[i] if len(arg) > 1 else arg[0]) for arg in kwargs.values())
 
-    def fan_out(self, op_input: OpIOType) -> Iterable[Tuple[OpIOType, ...]]:
+    def fan_out(self, op_input: OpIOType) -> Iterable[tuple[OpIOType, ...]]:
         parallel = {edge.dstport for edge in self.in_edges if self.is_parallel(edge)}
         try:
             aligned = self.align(
@@ -104,7 +104,7 @@ class OpParallelism:
         except ValueError as e:
             raise ValueError(f"Unable to fan-out input for op {self.op.name}: {e}") from e
 
-    async def run(self, op_input: OpIOType, run_id: UUID) -> List[OpIOType]:
+    async def run(self, op_input: OpIOType, run_id: UUID) -> list[OpIOType]:
         if isinstance(self.op.spec, InputFanOut):
             self.logger.info(f"Bypassing input fan-out node {self.op.name}")
             await self.update_state(WorkflowChange.TASK_STARTED, task=self.op.name, num_subtasks=1)
@@ -112,7 +112,7 @@ class OpParallelism:
                 WorkflowChange.SUBTASK_FINISHED, task=self.op.name, subtask_idx=0
             )
             return [{self.op.spec.output_port: op_input[self.op.spec.input_port]}]
-        inputs: List[OpIOType] = [
+        inputs: list[OpIOType] = [
             {k: v for k, v in zip(op_input.keys(), input)} for input in self.fan_out(op_input)
         ]
         await self.update_state(
@@ -123,7 +123,7 @@ class OpParallelism:
             f"(run id: {run_id})"
         )
 
-        async def sub_run(args: Tuple[int, OpIOType]) -> OpIOType:
+        async def sub_run(args: tuple[int, OpIOType]) -> OpIOType:
             idx, input = args
             try:
                 self.logger.debug(
@@ -202,10 +202,10 @@ class WorkflowRunner(ABC):
         # Workflow was cancelled
         return {}
 
-    async def _run_ops(self, ops: List[GraphNodeType], run_id: UUID):
+    async def _run_ops(self, ops: list[GraphNodeType], run_id: UUID):
         try:
             op_parallelism = {}
-            tasks: List[Tuple[GraphNodeType, "asyncio.Task[List[OpIOType]]"]] = []
+            tasks: list[tuple[GraphNodeType, asyncio.Task[list[OpIOType]]]] = []
             for op in ops:
                 op_parallelism[op.name] = OpParallelism(
                     [e[LABEL] for e in self.workflow.edges if e[DESTINATION] == op],
@@ -233,11 +233,11 @@ class WorkflowRunner(ABC):
 
     async def _monitor_futures(
         self,
-        tasks: List[Tuple[GraphNodeType, "asyncio.Task[List[OpIOType]]"]],
+        tasks: list[tuple[GraphNodeType, "asyncio.Task[list[OpIOType]]"]],
         run_id: UUID,
-        op_parallelism: Dict[str, OpParallelism],
+        op_parallelism: dict[str, OpParallelism],
     ):
-        op_outputs: Dict[GraphNodeType, List[OpIOType]] = defaultdict(list)
+        op_outputs: dict[GraphNodeType, list[OpIOType]] = defaultdict(list)
         gather = asyncio.gather(*[t[1] for t in tasks], return_exceptions=True)
         await gather
         for op, task in tasks:
@@ -275,7 +275,7 @@ class WorkflowRunner(ABC):
         op: GraphNodeType,
         run_id: UUID,
         parallelism: OpParallelism,
-    ) -> List[OpIOType]:
+    ) -> list[OpIOType]:
         if self.is_cancelled:
             # Exit early, as this run has been cancelled
             return [{}]

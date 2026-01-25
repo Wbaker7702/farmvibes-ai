@@ -6,7 +6,7 @@
 import mimetypes
 import re
 from dataclasses import dataclass, field
-from typing import Dict, cast
+from typing import cast
 
 from .core_types import AssetVibe, DataVibe, gen_guid
 
@@ -62,7 +62,7 @@ class LandsatProduct(DataVibe):
     tile_id: str = ""
     """The tile ID of the Landsat tile."""
 
-    asset_map: Dict[str, str] = field(default_factory=dict)
+    asset_map: dict[str, str] = field(default_factory=dict)
     """A dictionary mapping band names to asset IDs."""
 
     def add_downloaded_band(self, band_name: str, asset_path: str):
@@ -94,7 +94,7 @@ class LandsatProduct(DataVibe):
             band_guid = self.asset_map[band_name]
         except KeyError:
             raise ValueError(f"Band {band_name} not found or downloaded")
-        return next((a for a in self.assets if a.id == band_guid))
+        return next(a for a in self.assets if a.id == band_guid)
 
 
 @dataclass
@@ -124,7 +124,7 @@ class Era5Product(DataVibe):
     """The item ID of the ERA5 product."""
     var: str
     """The variable of the ERA5 product."""
-    cds_request: Dict[str, Dict[str, str]] = field(default_factory=dict)
+    cds_request: dict[str, dict[str, str]] = field(default_factory=dict)
     """A dictionary with the CDS request parameters."""
 
 

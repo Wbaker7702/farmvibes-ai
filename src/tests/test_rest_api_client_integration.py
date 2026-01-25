@@ -4,14 +4,13 @@
 from dataclasses import asdict
 from datetime import datetime
 from os.path import join as j
-from typing import Any, Dict, Optional
+from typing import Any
 from unittest.mock import MagicMock, patch
 from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
 from shapely.geometry import Polygon
-
 from vibe_common.statestore import StateStore
 from vibe_core.client import FarmvibesAiClient
 from vibe_core.data import ADMAgSeasonalFieldInput
@@ -88,7 +87,7 @@ def test_submit_run(
     _: MagicMock,
     rest_client: FarmvibesAiClient,
     the_polygon: Polygon,
-    params: Optional[Dict[str, Any]],
+    params: dict[str, Any] | None,
     workflow: str,
     fake_ops_dir: str,
 ):
@@ -185,12 +184,12 @@ async def test_monitor_run_with_none_datetime_fields(
     _: MagicMock,
     rest_client: FarmvibesAiClient,
     the_polygon: Polygon,
-    params: Optional[Dict[str, Any]],
+    params: dict[str, Any] | None,
     workflow: str,
     fake_ops_dir: str,
 ):
     first_retrieve_call = True
-    run_config: Optional[Dict[str, Any]] = None
+    run_config: dict[str, Any] | None = None
 
     def store_side_effect(_: Any, obj: Any):
         nonlocal run_config

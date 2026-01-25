@@ -3,7 +3,7 @@
 
 import os
 from datetime import datetime, timezone
-from typing import Any, Dict
+from typing import Any
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -11,7 +11,6 @@ from azure.cosmos.exceptions import CosmosHttpResponseError
 from pystac import Asset, Item
 from shapely import geometry as shpg
 from shapely.geometry import Polygon, mapping
-
 from vibe_agent.storage.remote_storage import CosmosStorage
 from vibe_agent.storage.storage import AssetCopyHandler, ItemDict
 from vibe_common.schemas import CacheInfo
@@ -29,7 +28,7 @@ def item_dict() -> ItemDict:
         (-88.026349330507315, 37.085463858128762),
         (-88.012445388773259, 37.069230099135126),
     ]
-    polygon: Dict[str, Any] = mapping(Polygon(polygon_coords))  # type: ignore
+    polygon: dict[str, Any] = mapping(Polygon(polygon_coords))  # type: ignore
     timestamp = datetime.now(timezone.utc)
 
     def create_item(i: int):

@@ -3,15 +3,16 @@
 
 import json
 import logging
+from collections.abc import Mapping
 from functools import partial
-from typing import Any, Mapping, Optional
+from typing import Any
 
 from aiohttp import ClientResponse, ClientSession
 from aiohttp_retry import ExponentialRetry, RetryClient
+from vibe_core.data.json_converter import dump_to_json
 
 from vibe_common.constants import TRACEPARENT_HEADER_KEY
 from vibe_common.dapr import handle_aiohttp_timeout, process_dapr_response
-from vibe_core.data.json_converter import dump_to_json
 
 MAX_SESSION_ATTEMPTS = 10
 MAX_TIMEOUT_S = 30
@@ -42,8 +43,8 @@ class VibeDaprClient:
     async def get(
         self,
         url: str,
-        traceparent: Optional[str],
-        params: Optional[Mapping[str, str]] = None,
+        traceparent: str | None,
+        params: Mapping[str, str] | None = None,
     ) -> ClientResponse:
         async with self._build_client() as session:
             try:
@@ -62,8 +63,8 @@ class VibeDaprClient:
         self,
         url: str,
         data: Any,
-        traceparent: Optional[str],
-        params: Optional[Mapping[str, str]] = None,
+        traceparent: str | None,
+        params: Mapping[str, str] | None = None,
     ) -> ClientResponse:
         if url.endswith("/"):
             url = url[:-1]

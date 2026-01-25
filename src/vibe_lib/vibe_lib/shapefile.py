@@ -11,8 +11,8 @@ from rasterio import Affine
 from rasterio.crs import CRS
 from rasterio.features import shapes
 from shapely import geometry as shpg
-
 from vibe_core.data.core_types import AssetVibe, gen_guid
+
 from vibe_lib.archive import create_flat_archive
 from vibe_lib.geometry import SimplifyBy
 

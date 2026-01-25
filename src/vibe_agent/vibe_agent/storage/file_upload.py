@@ -4,7 +4,6 @@
 from typing import Any
 
 from azure.storage.blob import BlobClient
-
 from vibe_core.uri import is_local, local_uri_to_path
 
 

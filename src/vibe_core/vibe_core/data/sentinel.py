@@ -7,7 +7,7 @@ import mimetypes
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import auto
-from typing import Any, Dict, List, Union
+from typing import Any, Union
 
 from dateutil.parser import parse as parse_date
 from strenum import StrEnum
@@ -54,7 +54,7 @@ class SentinelProduct(DataVibe):
     """The orbit direction of the Sentinel product."""
     platform: str
     """The platform of the Sentinel product."""
-    extra_info: Dict[str, Any]  # Allows for generic information to be stored.
+    extra_info: dict[str, Any]  # Allows for generic information to be stored.
     """A dictionary with extra information about the Sentinel product."""
 
 
@@ -99,7 +99,7 @@ class DownloadedSentinel2Product(Sentinel2Product):
     CLOUD_MASK: str = "cloud_mask"
     """The key for the cloud mask asset in the asset map."""
 
-    asset_map: Dict[str, str] = field(default_factory=dict)
+    asset_map: dict[str, str] = field(default_factory=dict)
     """A dictionary mapping the band name to the asset ID."""
 
     def add_downloaded_band(self, band_name: str, asset_path: str):
@@ -168,7 +168,7 @@ class DownloadedSentinel1Product(Sentinel1Product):
 
     ZIP_FILE = "zip"
     """The key for the zip asset in the asset map."""
-    asset_map: Dict[str, str] = field(default_factory=dict)
+    asset_map: dict[str, str] = field(default_factory=dict)
     """A dictionary mapping the band name to the asset ID."""
 
     def _lookup_asset(self, guid: str) -> AssetVibe:
@@ -252,7 +252,7 @@ class TiledSentinel1Product(DownloadedSentinel1Product):
 class Sentinel1RasterOrbitGroup(Sentinel1Raster):
     """Represent a group of Sentinel-1 raster orbits."""
 
-    asset_map: Dict[str, str] = field(default_factory=dict)
+    asset_map: dict[str, str] = field(default_factory=dict)
     """A dictionary mapping the asset ID to the acquisition date."""
 
     def add_raster(self, raster: Sentinel1Raster):
@@ -265,7 +265,7 @@ class Sentinel1RasterOrbitGroup(Sentinel1Raster):
         self.asset_map[asset.id] = raster.time_range[0].isoformat()
         self.assets.append(raster.raster_asset)
 
-    def get_ordered_assets(self) -> List[AssetVibe]:
+    def get_ordered_assets(self) -> list[AssetVibe]:
         """Return the assets in the orbit group in ascending order of acquisition date.
 
         Returns:
@@ -278,7 +278,7 @@ class Sentinel1RasterOrbitGroup(Sentinel1Raster):
 class Sentinel2RasterOrbitGroup(Sentinel2Raster):
     """Represent a group of Sentinel-2 raster orbits."""
 
-    asset_map: Dict[str, str] = field(default_factory=dict)
+    asset_map: dict[str, str] = field(default_factory=dict)
     """A dictionary mapping the asset ID to the acquisition date."""
 
     def add_raster(self, raster: Sentinel2Raster):
@@ -291,7 +291,7 @@ class Sentinel2RasterOrbitGroup(Sentinel2Raster):
         self.asset_map[asset.id] = discriminator_date(raster.product_name).isoformat()
         self.assets.append(raster.raster_asset)
 
-    def get_ordered_assets(self) -> List[AssetVibe]:
+    def get_ordered_assets(self) -> list[AssetVibe]:
         """Return the assets in the orbit group in ascending order of acquisition date.
 
         Returns:
@@ -306,7 +306,7 @@ class Sentinel2RasterOrbitGroup(Sentinel2Raster):
 class Sentinel2CloudMaskOrbitGroup(Sentinel2CloudMask):
     """Represent a group of Sentinel-2 cloud mask orbits."""
 
-    asset_map: Dict[str, str] = field(default_factory=dict)
+    asset_map: dict[str, str] = field(default_factory=dict)
     """A dictionary mapping the asset ID to the acquisition date."""
 
     def add_raster(self, raster: Sentinel2CloudMask):
@@ -319,7 +319,7 @@ class Sentinel2CloudMaskOrbitGroup(Sentinel2CloudMask):
         self.asset_map[asset.id] = discriminator_date(raster.product_name).isoformat()
         self.assets.append(raster.raster_asset)
 
-    def get_ordered_assets(self) -> List[AssetVibe]:
+    def get_ordered_assets(self) -> list[AssetVibe]:
         """Return the assets in the orbit group in ascending order of acquisition date.
 
         Returns:
@@ -380,7 +380,7 @@ A type alias for any of the tile data classes (:class:`Sentinel1Raster`,
 :class:`Sentinel2Raster`, and :class:`Sentinel2CloudMask`).
 """
 
-ListTileData = List[TileData]
+ListTileData = list[TileData]
 """A type alias for a list of :const:`TileData`."""
 
 TileSequenceData = Union[

@@ -3,12 +3,10 @@
 
 import os
 from datetime import datetime, timezone
-from typing import Tuple
 from unittest.mock import Mock, patch
 
 import pytest
 from shapely.geometry import Polygon
-
 from vibe_core.datamodel import RunStatus
 from vibe_dev.client.subprocess_client import SubprocessClient, get_default_subprocess_client
 
@@ -41,7 +39,7 @@ def workflow_path() -> str:
 
 
 @pytest.fixture
-def time_range() -> Tuple[datetime, datetime]:
+def time_range() -> tuple[datetime, datetime]:
     return (
         datetime(year=2021, month=2, day=1, tzinfo=timezone.utc),
         datetime(year=2021, month=2, day=11, tzinfo=timezone.utc),
@@ -55,7 +53,7 @@ async def test_local_client_with_workflow_name(
     input_polygon: Polygon,
     workflow_name: str,
     tmp_path: str,
-    time_range: Tuple[datetime, datetime],
+    time_range: tuple[datetime, datetime],
     capsys,  # type: ignore
 ):
     client: SubprocessClient = get_default_subprocess_client(tmp_path)
@@ -71,7 +69,7 @@ async def test_local_client_with_workflow_path(
     input_polygon: Polygon,
     workflow_path: str,
     tmp_path: str,
-    time_range: Tuple[datetime, datetime],
+    time_range: tuple[datetime, datetime],
     capsys,  # type: ignore
 ):
     client: SubprocessClient = get_default_subprocess_client(tmp_path)

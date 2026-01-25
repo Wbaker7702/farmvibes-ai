@@ -3,7 +3,6 @@
 
 import argparse
 import os
-from typing import Optional
 
 from vibe_core.cli import helper
 from vibe_core.cli.constants import AZURE_CR_DOMAIN, MAX_WORKER_NODES, REMOTE_SERVICE_URL_PATH_FILE
@@ -25,7 +24,7 @@ DESTROY_WARNING = (
 
 def _initialize_kubectl(
     az: AzureCliWrapper, terraform: TerraformWrapper
-) -> Optional[KubectlWrapper]:
+) -> KubectlWrapper | None:
     config_context = terraform.get_kubernetes_config_context(az.cluster_name, az.resource_group)
     if not config_context:
         log("Couldn't get Kubernetes config context", level="error")

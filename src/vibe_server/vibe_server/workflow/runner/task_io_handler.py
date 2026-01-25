@@ -2,7 +2,6 @@
 # Licensed under the MIT License.
 
 from copy import copy
-from typing import Dict, List
 
 from vibe_core.data.core_types import InnerIOType, OpIOType
 
@@ -10,20 +9,20 @@ from ..workflow import GraphNodeType, Workflow
 
 
 class TaskIOHandler:
-    IoMapType = Dict[GraphNodeType, Dict[str, List[InnerIOType]]]
+    IoMapType = dict[GraphNodeType, dict[str, list[InnerIOType]]]
     input_map: IoMapType
     output_map: IoMapType
     source_map: IoMapType
     sink_map: IoMapType
 
     @staticmethod
-    def _update_dict(task: GraphNodeType, input_name: str, d: IoMapType, value: List[InnerIOType]):
+    def _update_dict(task: GraphNodeType, input_name: str, d: IoMapType, value: list[InnerIOType]):
         if task in d:
             d[task][input_name] = value
         else:
             d[task] = {input_name: value}
 
-    def _attach_input_port(self, node: GraphNodeType, input_port: str, io: List[InnerIOType]):
+    def _attach_input_port(self, node: GraphNodeType, input_port: str, io: list[InnerIOType]):
         self.input_map.setdefault(node, {})
         node_inputs = self.input_map[node]
         if input_port in node_inputs:
@@ -33,7 +32,7 @@ class TaskIOHandler:
         node_inputs[input_port] = io
 
     def _parse_workflow(self, workflow: Workflow):
-        io: List[InnerIOType]
+        io: list[InnerIOType]
         for origin, destination, label in workflow.edges:
             if origin in self.output_map and label.srcport in self.output_map[origin]:
                 io = self.output_map[origin][label.srcport]

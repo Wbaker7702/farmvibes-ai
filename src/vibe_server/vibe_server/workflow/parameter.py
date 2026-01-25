@@ -2,7 +2,7 @@
 # Licensed under the MIT License.
 
 from collections import defaultdict
-from typing import Any, Dict, List, Optional, Tuple, Union, cast
+from typing import Any, cast
 
 from .spec_parser import (
     OperationSpec,
@@ -18,12 +18,12 @@ class ParameterResolver:
         self.workflows_dir = workflows_dir
         self.ops_dir = ops_dir
 
-    def resolve(self, workflow_spec: WorkflowSpec) -> Dict[str, "Parameter"]:
+    def resolve(self, workflow_spec: WorkflowSpec) -> dict[str, "Parameter"]:
         wf_params = self._get_wf_params(workflow_spec, "root")
         return {p.name: p for p in wf_params}
 
     def _get_wf_params(self, workflow_spec: WorkflowSpec, task_name: str):
-        wf_params: List[Parameter] = []
+        wf_params: list[Parameter] = []
         for k, v in workflow_spec.parameters.items():
             default = workflow_spec.default_parameters[k]
             descriptions = workflow_spec.description.parameters
@@ -32,7 +32,7 @@ class ParameterResolver:
                 Parameter(name=k, task=task_name, value=v, default=default, description=desc)
             )
         # Get references from tasks
-        refs: Dict[str, List[Parameter]] = defaultdict(list)
+        refs: dict[str, list[Parameter]] = defaultdict(list)
         for task_name, node in workflow_spec.tasks.items():
             for task_param in self._get_node_params(node):
                 ref = task_param.reference
@@ -43,11 +43,11 @@ class ParameterResolver:
                 wf_param.add_child(ref_param)
         return wf_params
 
-    def _get_op_params(self, op_spec: OperationSpec, task_name: str) -> List["Parameter"]:
+    def _get_op_params(self, op_spec: OperationSpec, task_name: str) -> list["Parameter"]:
         def foo(
-            params: Dict[str, Any],
-            descriptions: Optional[Dict[str, Any]],
-            defaults: Dict[str, Any],
+            params: dict[str, Any],
+            descriptions: dict[str, Any] | None,
+            defaults: dict[str, Any],
             prefix: str = "",
         ):
             for k, v in params.items():
@@ -86,14 +86,14 @@ class Parameter:
         task: str,
         value: Any,
         default: Any,
-        description: Optional[Union[str, Dict[str, str]]],
+        description: str | dict[str, str] | None,
     ) -> None:
         self.name = name
         self.task = task
         self._value = value
         self._default = default
         self._description = description
-        self.childs: List["Parameter"] = []
+        self.childs: list[Parameter] = []
 
     def add_child(self, child: "Parameter"):
         self.childs.append(child)
@@ -119,7 +119,7 @@ class Parameter:
         return self._resolve("default", "_default")
 
     @property
-    def description(self) -> Union[str, Tuple[str], None]:
+    def description(self) -> str | tuple[str] | None:
         descriptions = self._resolve("description", "_description")
         # Discard `None` from children and adjust accordingly
         if isinstance(descriptions, tuple):
@@ -131,5 +131,5 @@ class Parameter:
         return descriptions
 
     @property
-    def reference(self) -> Optional[str]:
+    def reference(self) -> str | None:
         return get_parameter_reference(self._value, self.task)

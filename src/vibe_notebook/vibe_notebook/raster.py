@@ -3,19 +3,18 @@
 
 """Raster data processing utilities."""
 
-from typing import Any, List, Optional
+from typing import Any
 
 import geopandas as gpd
 import numpy as np
 import rasterio
 from numpy.typing import NDArray
 from rasterio.mask import mask
-
 from vibe_core.data import Raster
 from vibe_core.data.core_types import BaseGeometry
 
 
-def s2_to_img(ar: NDArray[Any], rgb_idx: List[int] = [3, 2, 1]):
+def s2_to_img(ar: NDArray[Any], rgb_idx: list[int] = [3, 2, 1]):
     """Normalize S2 raster values and reordering bands for visualization."""
     return (ar[rgb_idx] / 10000).clip(0, 0.3).transpose((1, 2, 0)) / 0.3
 
@@ -37,9 +36,9 @@ def spaceeye_to_img(ar: NDArray[Any]):
 
 def read_raster(
     raster: Raster,
-    geometry: Optional[BaseGeometry] = None,
-    projected_geometry: Optional[BaseGeometry] = None,
-    window: Optional[BaseGeometry] = None,
+    geometry: BaseGeometry | None = None,
+    projected_geometry: BaseGeometry | None = None,
+    window: BaseGeometry | None = None,
     **kwargs: Any,
 ):
     """Read raster data and mask it to the geometry."""

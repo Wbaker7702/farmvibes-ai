@@ -5,12 +5,11 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Type
+from typing import Any
 
 import pytest
 import yaml
 from shapely import geometry as shpg
-
 from vibe_common.messaging import (
     MessageHeader,
     MessageType,
@@ -32,14 +31,14 @@ class SimpleStrDataType(BaseVibe):
 
 
 @pytest.fixture
-def SimpleStrData() -> Type[SimpleStrDataType]:
+def SimpleStrData() -> type[SimpleStrDataType]:
     # A fixture that creates a type. Should this be in snake_case, or in CamelCase?
     # I went with CamelCase, as there is no way to make this pretty.
     return SimpleStrDataType
 
 
 @pytest.fixture
-def workflow_execution_message(SimpleStrData: Type[SimpleStrDataType]) -> WorkMessage:
+def workflow_execution_message(SimpleStrData: type[SimpleStrDataType]) -> WorkMessage:
     with open(get_fake_workflow_path("item_gather")) as f:
         wf_dict = yaml.safe_load(f)
 
@@ -59,7 +58,7 @@ def workflow_execution_message(SimpleStrData: Type[SimpleStrDataType]) -> WorkMe
 
 
 @pytest.fixture
-def simple_op_spec(SimpleStrData: Type[SimpleStrDataType], tmp_path: Path) -> OperationSpec:
+def simple_op_spec(SimpleStrData: type[SimpleStrDataType], tmp_path: Path) -> OperationSpec:
     with open(tmp_path / "fake.py", "w") as fp:
         fp.write(
             """
@@ -93,9 +92,9 @@ def fake_callback(*args, **kwargs):
         inputs_spec=TypeDictVibe(
             {  # type: ignore
                 "plain_input": SimpleStrData,
-                "list_input": List[SimpleStrData],
+                "list_input": list[SimpleStrData],
                 "terravibes_input": DataVibe,
-                "terravibes_list": List[DataVibe],
+                "terravibes_list": list[DataVibe],
             }
         ),
         output_spec=TypeDictVibe({"processed_data": DataVibe, "simple_str": SimpleStrData}),
@@ -109,7 +108,7 @@ def fake_callback(*args, **kwargs):
 
 
 @pytest.fixture
-def workflow_run_config() -> Dict[str, Any]:
+def workflow_run_config() -> dict[str, Any]:
     return {
         "name": "fake workflow run",
         "user_input": {

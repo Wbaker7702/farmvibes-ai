@@ -13,7 +13,7 @@ import time
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from itertools import product
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from urllib.parse import urljoin
 
 import planetary_computer as pc
@@ -26,7 +26,6 @@ from pystac_client import Client
 from requests.exceptions import RequestException
 from shapely import geometry as shpg
 from shapely.geometry.base import BaseGeometry
-
 from vibe_core.data import S2ProcessingLevel, Sentinel1Product, Sentinel2Product
 from vibe_core.data.core_types import BBox
 from vibe_core.file_downloader import download_file
@@ -48,7 +47,7 @@ LOGGER = logging.getLogger(__name__)
 class PlanetaryComputerCollection:
     collection: str = ""
     filename_regex: str = r".*/(.*\.\w{3,4})(?:\?|$)"
-    asset_keys: List[str] = ["image"]
+    asset_keys: list[str] = ["image"]
 
     def __init__(self):
         self.logger = logging.getLogger(self.__class__.__name__)
@@ -72,12 +71,12 @@ class PlanetaryComputerCollection:
 
     def query(
         self,
-        geometry: Optional[BaseGeometry] = None,
-        roi: Optional[BBox] = None,
-        time_range: Optional[Tuple[datetime, datetime]] = None,
-        ids: Optional[List[str]] = None,
-        query: Optional[Dict[str, Any]] = None,
-    ) -> List[Item]:
+        geometry: BaseGeometry | None = None,
+        roi: BBox | None = None,
+        time_range: tuple[datetime, datetime] | None = None,
+        ids: list[str] | None = None,
+        query: dict[str, Any] | None = None,
+    ) -> list[Item]:
         return query_catalog(
             [self.collection],
             geometry=geometry,
@@ -117,7 +116,7 @@ class PlanetaryComputerCollection:
         Download assets from planetary computer.
         """
         os.makedirs(out_dir)
-        asset_paths: List[str] = []
+        asset_paths: list[str] = []
         for k in self.asset_keys:
             asset_paths.append(self.download_asset(item.assets[k], out_dir))
         return asset_paths
@@ -126,7 +125,7 @@ class PlanetaryComputerCollection:
 class Sentinel2Collection(PlanetaryComputerCollection):
     collection = "sentinel-2-l2a"
     filename_regex = r".*/(.*\.\w{3,4})(?:\?|$)"
-    asset_keys: List[str] = [
+    asset_keys: list[str] = [
         "B01",
         "B02",
         "B03",
@@ -151,27 +150,27 @@ class Sentinel1GRDCollection(PlanetaryComputerCollection):
 
 class Sentinel1RTCCollection(PlanetaryComputerCollection):
     collection: str = "sentinel-1-rtc"
-    asset_keys: List[str] = ["vh", "vv"]
+    asset_keys: list[str] = ["vh", "vv"]
 
 
 class USGS3DEPCollection(PlanetaryComputerCollection):
     collection = "3dep-seamless"
-    asset_keys: List[str] = ["data"]
+    asset_keys: list[str] = ["data"]
 
 
 class CopernicusDEMCollection(PlanetaryComputerCollection):
     collection = "cop-dem-glo-30"
-    asset_keys: List[str] = ["data"]
+    asset_keys: list[str] = ["data"]
 
 
 class NaipCollection(PlanetaryComputerCollection):
     collection = "naip"
-    asset_keys: List[str] = ["image"]
+    asset_keys: list[str] = ["image"]
 
 
 class LandsatCollection(PlanetaryComputerCollection):
     collection = "landsat-c2-l2"
-    asset_keys: List[str] = [
+    asset_keys: list[str] = [
         "qa",
         "red",
         "blue",
@@ -194,7 +193,7 @@ class LandsatCollection(PlanetaryComputerCollection):
 
 class Era5Collection(PlanetaryComputerCollection):
     collection = "era5-pds"
-    asset_keys: List[str] = [
+    asset_keys: list[str] = [
         "msl",
         "2t",
         "mx2t",
@@ -219,7 +218,7 @@ class Modis8DaySRCollection(PlanetaryComputerCollection):
     https://planetarycomputer.microsoft.com/dataset/modis-09A1-061
     """
 
-    collections: Dict[int, str] = {250: "modis-09Q1-061", 500: "modis-09A1-061"}
+    collections: dict[int, str] = {250: "modis-09Q1-061", 500: "modis-09A1-061"}
 
     def __init__(self, resolution: int):
         if resolution not in self.collections:
@@ -238,7 +237,7 @@ class Modis16DayVICollection(PlanetaryComputerCollection):
     https://planetarycomputer.microsoft.com/dataset/modis-13Q1-061
     """
 
-    collections: Dict[int, str] = {250: "modis-13Q1-061", 500: "modis-13A1-061"}
+    collections: dict[int, str] = {250: "modis-13Q1-061", 500: "modis-13A1-061"}
 
     def __init__(self, resolution: int):
         if resolution not in self.collections:
@@ -256,8 +255,8 @@ class AlosForestCollection(PlanetaryComputerCollection):
     """
 
     collection = "alos-fnf-mosaic"
-    asset_keys: List[str] = ["C"]
-    categories: List[str] = [
+    asset_keys: list[str] = ["C"]
+    categories: list[str] = [
         "No data",
         "Forest (>90% canopy cover)",
         "Forest (10-90% canopy cover)",
@@ -302,13 +301,13 @@ class GNATSGOCollection(PlanetaryComputerCollection):
         "pctearthmc",
     ]
 
-    asset_keys: List[str] = soil_assets + additional_assets
+    asset_keys: list[str] = soil_assets + additional_assets
 
 
 class EsriLandUseLandCoverCollection(PlanetaryComputerCollection):
     collection = "io-lulc-9-class"
-    asset_keys: List[str] = ["data"]
-    categories: List[str] = [
+    asset_keys: list[str] = ["data"]
+    categories: list[str] = [
         "No Data",
         "Water",
         "Trees",
@@ -323,13 +322,13 @@ class EsriLandUseLandCoverCollection(PlanetaryComputerCollection):
 
 
 def query_catalog(
-    collections: List[str],
-    geometry: Optional[BaseGeometry] = None,
-    roi: Optional[BBox] = None,
-    time_range: Optional[Tuple[datetime, datetime]] = None,
-    ids: Optional[List[str]] = None,
-    query: Optional[Dict[str, Any]] = None,
-) -> List[Item]:
+    collections: list[str],
+    geometry: BaseGeometry | None = None,
+    roi: BBox | None = None,
+    time_range: tuple[datetime, datetime] | None = None,
+    ids: list[str] | None = None,
+    query: dict[str, Any] | None = None,
+) -> list[Item]:
     """
     Query the planetary computer for items that intersect with the desired RoI in the time range
     """
@@ -350,7 +349,7 @@ def query_catalog(
     return items
 
 
-def query_catalog_by_ids(collections: List[str], ids: List[str]) -> List[Item]:
+def query_catalog_by_ids(collections: list[str], ids: list[str]) -> list[Item]:
     """
     Query the planetary computer for items given a list of ids
     """
@@ -360,12 +359,12 @@ def query_catalog_by_ids(collections: List[str], ids: List[str]) -> List[Item]:
     return items
 
 
-def get_available_collections() -> List[str]:
+def get_available_collections() -> list[str]:
     cat = Client.open(CATALOG_URL)
     return [collection.id for collection in cat.get_collections()]
 
 
-def map_sentinel_product_args(item: Item) -> Dict[str, Any]:
+def map_sentinel_product_args(item: Item) -> dict[str, Any]:
     props = item.properties
     kwargs = {
         "geometry": item.geometry,
@@ -379,7 +378,7 @@ def map_sentinel_product_args(item: Item) -> Dict[str, Any]:
     return kwargs
 
 
-def map_s1_product_args(item: Item) -> Dict[str, Any]:
+def map_s1_product_args(item: Item) -> dict[str, Any]:
     kwargs = map_sentinel_product_args(item)
     props = item.properties
     kwargs.update(
@@ -466,7 +465,7 @@ def get_sentinel1_container_client() -> ContainerClient:
     return container_client
 
 
-def get_sentinel1_scene_files(item: Sentinel1Product) -> List[BlobProperties]:
+def get_sentinel1_scene_files(item: Sentinel1Product) -> list[BlobProperties]:
     blob_prefix = generate_sentinel1_blob_path(item)
 
     container_client = get_sentinel1_container_client()
@@ -474,7 +473,7 @@ def get_sentinel1_scene_files(item: Sentinel1Product) -> List[BlobProperties]:
     return list(blob_generator)
 
 
-def get_complete_s1_prefix(scene_files: List[BlobProperties]) -> str:
+def get_complete_s1_prefix(scene_files: list[BlobProperties]) -> str:
     prefixes = {"/".join(f["name"].split("/")[:7]) for f in scene_files}
     if len(prefixes) > 1:
         base_pref = next(iter(prefixes))[:-5]

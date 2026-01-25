@@ -4,18 +4,13 @@
 """Utilities for interacting with STAC items and serialization/deserialization."""
 
 import json
+from collections.abc import Callable
 from dataclasses import fields
 from datetime import datetime
 from typing import (
     Any,
-    Callable,
-    Dict,
-    List,
     NamedTuple,
-    Tuple,
-    Type,
     TypeVar,
-    Union,
     _type_repr,  # type: ignore
     cast,
     get_args,
@@ -100,7 +95,7 @@ class StacConverter:
         """Instantiate a StacConverter object."""
         pass
 
-    def sanitize_properties(self, properties: Dict[Any, Any]) -> Dict[Any, Any]:
+    def sanitize_properties(self, properties: dict[Any, Any]) -> dict[Any, Any]:
         """Sanitize a dictionary of properties to ensure they are JSON serializable.
 
         Args:
@@ -178,8 +173,8 @@ class StacConverter:
         return converter(field_value, field_type)
 
     def serialize_fields(
-        self, field_values: Dict[str, Any], field_types: Dict[str, Any]
-    ) -> Dict[str, Any]:
+        self, field_values: dict[str, Any], field_types: dict[str, Any]
+    ) -> dict[str, Any]:
         """Serialize a dictionary of fields.
 
         Args:
@@ -195,8 +190,8 @@ class StacConverter:
         }
 
     def deserialize_fields(
-        self, field_values: Dict[str, Any], field_types: Dict[str, Any]
-    ) -> Dict[str, Any]:
+        self, field_values: dict[str, Any], field_types: dict[str, Any]
+    ) -> dict[str, Any]:
         """Deserialize a dictionary of fields.
 
         Args:
@@ -215,9 +210,9 @@ class StacConverter:
     def to_stac_item(self, input: BaseVibe) -> Item: ...
 
     @overload
-    def to_stac_item(self, input: List[BaseVibe]) -> List[Item]: ...
+    def to_stac_item(self, input: list[BaseVibe]) -> list[Item]: ...
 
-    def to_stac_item(self, input: Union[List[BaseVibe], BaseVibe]):
+    def to_stac_item(self, input: list[BaseVibe] | BaseVibe):
         """Convert :class`BaseVibe` to STAC.
 
         Convert a :class`BaseVibe` or a list of :class`BaseVibe` to a STAC item
@@ -239,7 +234,7 @@ class StacConverter:
             return self._to_stac_impl(input)
         return self._base_vibe_to_stac(input)
 
-    def _extract_properties(self, input: BaseVibe) -> Dict[str, Any]:
+    def _extract_properties(self, input: BaseVibe) -> dict[str, Any]:
         # If this object inherits from BaseVibe but not from DataVibe, then the
         # base is BaseVibe. Otherwise, the base is DataVibe.
         # Whatever the base is, it is the input to `get_init_field_names`
@@ -302,9 +297,9 @@ class StacConverter:
     def from_stac_item(self, input: Item) -> BaseVibe: ...
 
     @overload
-    def from_stac_item(self, input: List[Item]) -> List[BaseVibe]: ...
+    def from_stac_item(self, input: list[Item]) -> list[BaseVibe]: ...
 
-    def from_stac_item(self, input: Union[Item, List[Item]]) -> Union[BaseVibe, List[BaseVibe]]:
+    def from_stac_item(self, input: Item | list[Item]) -> BaseVibe | list[BaseVibe]:
         """Convert STAC to :class`BaseVibe`.
 
         Convert a STAC item or a list of STAC items to a :class`BaseVibe`
@@ -328,7 +323,7 @@ class StacConverter:
         init_fields = list(get_init_field_names(vibe_data_type))
         init_field_types = {f.name: f.type for f in fields(vibe_data_type) if f.name in init_fields}
         # Read properties from item stac into init fields
-        in_props: Dict[str, Any] = input.properties  # type: ignore
+        in_props: dict[str, Any] = input.properties  # type: ignore
         data_kw = {f: in_props[f] for f in init_fields if f in in_props}
         data_kw = self.deserialize_fields(data_kw, init_field_types)
         data_kw.update(self._build_extra_kwargs(input, vibe_data_type))
@@ -336,7 +331,7 @@ class StacConverter:
         # Creating actual object
         return vibe_data_type(**data_kw)
 
-    def _build_extra_kwargs(self, input: Item, type: Type[BaseVibe]) -> Dict[str, Any]:
+    def _build_extra_kwargs(self, input: Item, type: type[BaseVibe]) -> dict[str, Any]:
         # Adding DataVibe-specific fields - think of better mechanism to do this...
         data_kw = {}
 
@@ -351,7 +346,7 @@ class StacConverter:
 
         return data_kw
 
-    def resolve_type(self, input: Item) -> Type[BaseVibe]:
+    def resolve_type(self, input: Item) -> type[BaseVibe]:
         """Resolve the type of a :class`BaseVibe` object from a STAC item.
 
         Args:
@@ -360,17 +355,17 @@ class StacConverter:
         Returns:
             The type of :class`BaseVibe`.
         """
-        extra_fields: Dict[str, Any] = input.extra_fields  # type: ignore
+        extra_fields: dict[str, Any] = input.extra_fields  # type: ignore
         if self.VIBE_DATA_TYPE_FIELD not in extra_fields:
             return BaseVibe
 
         return cast(
-            Type[BaseVibe],
+            type[BaseVibe],
             data_registry.retrieve(extra_fields[self.VIBE_DATA_TYPE_FIELD]),
         )
 
 
-def convert_time_range(item: Item) -> Tuple[datetime, datetime]:
+def convert_time_range(item: Item) -> tuple[datetime, datetime]:
     """Convert the time range of a STAC item to a tuple of datetimes.
 
     Args:
@@ -380,7 +375,7 @@ def convert_time_range(item: Item) -> Tuple[datetime, datetime]:
         A tuple of datetimes representing the start and end of the time range.
     """
     conv_foo = datetime.fromisoformat
-    props: Dict[str, Any] = item.properties  # type: ignore
+    props: dict[str, Any] = item.properties  # type: ignore
     if "start_datetime" in props and "end_datetime" in props:
         return (
             conv_foo(props["start_datetime"]),
@@ -393,14 +388,14 @@ def convert_time_range(item: Item) -> Tuple[datetime, datetime]:
 
 
 @overload
-def serialize_stac(arg: Item) -> Dict[str, Any]: ...
+def serialize_stac(arg: Item) -> dict[str, Any]: ...
 
 
 @overload
-def serialize_stac(arg: List[Item]) -> List[Dict[str, Any]]: ...
+def serialize_stac(arg: list[Item]) -> list[dict[str, Any]]: ...
 
 
-def serialize_stac(arg: Union[Item, List[Item]]):
+def serialize_stac(arg: Item | list[Item]):
     """Serialize a STAC item or a list of STAC items to a dictionary or a list of dictionaries.
 
     Args:
@@ -417,14 +412,14 @@ def serialize_stac(arg: Union[Item, List[Item]]):
 
 
 @overload
-def deserialize_stac(arg: Dict[str, Any]) -> Item: ...
+def deserialize_stac(arg: dict[str, Any]) -> Item: ...
 
 
 @overload
-def deserialize_stac(arg: List[Dict[str, Any]]) -> List[Item]: ...
+def deserialize_stac(arg: list[dict[str, Any]]) -> list[Item]: ...
 
 
-def deserialize_stac(arg: Union[List[Dict[str, Any]], Dict[str, Any]]):
+def deserialize_stac(arg: list[dict[str, Any]] | dict[str, Any]):
     """Deserialize dict to STAC.
 
     Deserialize a dictionary or a list of dictionaries to a STAC item
@@ -445,17 +440,17 @@ def deserialize_stac(arg: Union[List[Dict[str, Any]], Dict[str, Any]]):
 
 
 @overload
-def serialize_input(input_data: BaseVibe) -> Dict[str, Any]: ...
+def serialize_input(input_data: BaseVibe) -> dict[str, Any]: ...
 
 
 @overload
-def serialize_input(input_data: List[T]) -> List[Dict[str, Any]]: ...
+def serialize_input(input_data: list[T]) -> list[dict[str, Any]]: ...
 
 
 @overload
 def serialize_input(
-    input_data: Dict[str, Union[T, List[T]]],
-) -> Dict[str, Union[Dict[str, Any], List[Dict[str, Any]]]]: ...
+    input_data: dict[str, T | list[T]],
+) -> dict[str, dict[str, Any] | list[dict[str, Any]]]: ...
 
 
 def serialize_input(input_data: Any) -> Any:
@@ -487,7 +482,7 @@ def serialize_input(input_data: Any) -> Any:
     raise NotImplementedError(f"Unable to serialize {input_data.__class__} objects to JSON")
 
 
-def get_base_type(vibetype: DataVibeType) -> Type[BaseVibe]:
+def get_base_type(vibetype: DataVibeType) -> type[BaseVibe]:
     """Determine the base type of a typing specification.
 
     Args:
@@ -509,7 +504,7 @@ def get_base_type(vibetype: DataVibeType) -> Type[BaseVibe]:
     if not (is_container_type(vibetype) or isinstance(vibetype, type)):
         raise ValueError(f"Argument {vibetype} is not a type")
     if isinstance(vibetype, type):
-        return cast(Type[T], vibetype)  # type: ignore
+        return cast(type[T], vibetype)  # type: ignore
     levels = 1
     tmp = get_args(vibetype)
     while tmp is not None and is_container_type(tmp[0]):
@@ -525,7 +520,7 @@ def get_base_type(vibetype: DataVibeType) -> Type[BaseVibe]:
     return tmp[0]
 
 
-def is_container_type(typeclass: Union[Type[V], List[Type[V]]]) -> bool:
+def is_container_type(typeclass: type[V] | list[type[V]]) -> bool:
     """Check if a type is a container type.
 
     Args:
@@ -550,7 +545,7 @@ def is_vibe_list(typeclass: DataVibeType) -> bool:
     return origin is not None and issubclass(origin, list)
 
 
-def get_most_specific_type(types: List[DataVibeType]) -> DataVibeType:
+def get_most_specific_type(types: list[DataVibeType]) -> DataVibeType:
     """Determine the most specific type of a list of types.
 
     Args:
@@ -570,5 +565,5 @@ def get_most_specific_type(types: List[DataVibeType]) -> DataVibeType:
         types_str = ", ".join([f"'{_type_repr(t)}'" for t in t_set])
         raise ValueError(f"Types {types_str} are not compatible")
     if all(is_container_type(tt) for tt in types):
-        return List[t]
+        return list[t]
     return t

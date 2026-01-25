@@ -6,23 +6,22 @@ from copy import deepcopy
 from dataclasses import field, fields
 from hashlib import sha256
 from itertools import chain
-from typing import Any, ClassVar, Dict, List, Optional, Union, cast
+from typing import Any, ClassVar, cast
 
 import yaml
 from pydantic.dataclasses import dataclass
 from pystac.item import Item
 from typing_extensions import TypedDict  # Required to avoid pydantic error
-
 from vibe_core.data.core_types import BaseVibe, TypeDictVibe, TypeParser
 from vibe_core.datamodel import TaskDescription
 from vibe_core.utils import rename_keys
 
 from .constants import CONTROL_PUBSUB_TOPIC
 
-ItemDict = Dict[str, Union[Item, List[Item]]]
-CacheIdDict = Dict[str, Union[str, List[str]]]
-OpDependencies = Dict[str, List[str]]
-OpResolvedDependencies = Dict[str, Dict[str, Any]]
+ItemDict = dict[str, Item | list[Item]]
+CacheIdDict = dict[str, str | list[str]]
+OpDependencies = dict[str, list[str]]
+OpResolvedDependencies = dict[str, dict[str, Any]]
 
 
 class EntryPointDict(TypedDict):
@@ -39,8 +38,8 @@ class OperationSpec:
     entrypoint: EntryPointDict
     description: TaskDescription
     dependencies: OpDependencies = field(default_factory=dict)
-    parameters: Dict[str, Any] = field(default_factory=dict)
-    default_parameters: Dict[str, Any] = field(default_factory=dict)
+    parameters: dict[str, Any] = field(default_factory=dict)
+    default_parameters: dict[str, Any] = field(default_factory=dict)
     version: str = "1.0"
     image_name: str = CONTROL_PUBSUB_TOPIC
 
@@ -48,10 +47,10 @@ class OperationSpec:
         return hash(self.name)
 
 
-def update_parameters(parameters: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
+def update_parameters(parameters: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
     for k, v in override.items():
         if isinstance(v, dict):
-            parameters[k] = update_parameters(parameters.get(k, {}), cast(Dict[str, Any], v))
+            parameters[k] = update_parameters(parameters.get(k, {}), cast(dict[str, Any], v))
         else:
             if k not in parameters:
                 raise ValueError(f"Tried to overwrite non-existent parameter {k}.")
@@ -60,20 +59,20 @@ def update_parameters(parameters: Dict[str, Any], override: Dict[str, Any]) -> D
 
 
 class OperationParser:
-    required_fields: List[str] = "name inputs output parameters entrypoint".split()
+    required_fields: list[str] = "name inputs output parameters entrypoint".split()
     default_version: str = "1.0"
 
     @classmethod
     def parse(
         cls,
         op_definition_path: str,
-        parameters_override: Optional[Dict[str, Any]] = None,
+        parameters_override: dict[str, Any] | None = None,
     ) -> OperationSpec:
         op_config = cls._load_config(op_definition_path)
         op_root_folder = os.path.dirname(op_definition_path)
 
         p = op_config.get("parameters", {})
-        default_params: Dict[str, Any] = {} if p is None else p
+        default_params: dict[str, Any] = {} if p is None else p
 
         inputs = cls._parse_iospec(op_config["inputs"])
         output = cls._parse_iospec(op_config["output"])
@@ -107,12 +106,12 @@ class OperationParser:
         )
 
     @classmethod
-    def _parse_iospec(cls, iospec: Dict[str, str]) -> TypeDictVibe:
+    def _parse_iospec(cls, iospec: dict[str, str]) -> TypeDictVibe:
         return TypeDictVibe({k: TypeParser.parse(v) for k, v in iospec.items()})
 
     @staticmethod
     def _load_config(path: str):
-        with open(path, "r") as stream:
+        with open(path) as stream:
             data = yaml.safe_load(stream)
 
         for opfield in OperationParser.required_fields:
@@ -139,9 +138,9 @@ class CacheInfo:
     version: str
     hash: str = field(init=False)
     parameters: OpResolvedDependencies = field(init=False)
-    ids: Dict[str, Union[str, List[str]]] = field(init=False)
+    ids: dict[str, str | list[str]] = field(init=False)
 
-    FIELD_TO_STORAGE: ClassVar[Dict[str, str]] = {
+    FIELD_TO_STORAGE: ClassVar[dict[str, str]] = {
         "version": "vibe_op_version",
         "name": "vibe_op_name",
         "hash": "vibe_op_hash",
@@ -153,9 +152,9 @@ class CacheInfo:
         self,
         name: str,
         version: str = "1.0",
-        sources: Optional[ItemDict] = None,
+        sources: ItemDict | None = None,
         parameters: OpResolvedDependencies = {},
-        **kwargs: Dict[str, Any],
+        **kwargs: dict[str, Any],
     ):
         self.name = name
         self.version = version.split(".")[0]
@@ -194,20 +193,20 @@ class CacheInfo:
 
     @classmethod
     def _compute_or_extract_id(
-        cls, thing: Union[Item, BaseVibe, List[Item], List[BaseVibe]]
-    ) -> Union[List[str], str]:
+        cls, thing: Item | BaseVibe | list[Item] | list[BaseVibe]
+    ) -> list[str] | str:
         if isinstance(thing, list):
             return [cast(str, cls._compute_or_extract_id(e)) for e in thing]
         return thing.hash_id if hasattr(thing, "hash_id") else thing.id  # type: ignore
 
     @classmethod
-    def _join(cls, thing: Union[Any, List[Any]]) -> str:
+    def _join(cls, thing: Any | list[Any]) -> str:
         # TODO: this join might lead to collisions, but we're keeping it for now
         # to avoid breaking existing caches
         return "".join([str(i) for i in thing]) if isinstance(thing, list) else str(thing)
 
     @classmethod
-    def _join_mapping(cls, mapping: Union[CacheIdDict, OpResolvedDependencies]) -> str:
+    def _join_mapping(cls, mapping: CacheIdDict | OpResolvedDependencies) -> str:
         return "".join(
             chain.from_iterable(
                 [
@@ -220,7 +219,7 @@ class CacheInfo:
     @classmethod
     def _populate_ids(cls, inputs: ItemDict) -> CacheIdDict:
         return {
-            k: cast(List[str], sorted([cls._compute_or_extract_id(e) for e in v]))
+            k: cast(list[str], sorted([cls._compute_or_extract_id(e) for e in v]))
             if isinstance(v, list)
             else cls._compute_or_extract_id(v)
             for k, v in inputs.items()

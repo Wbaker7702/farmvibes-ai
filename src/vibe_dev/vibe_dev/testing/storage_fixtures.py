@@ -10,7 +10,6 @@ from azure.cosmos import CosmosClient
 from azure.identity import AzureCliCredential
 from azure.storage.blob import BlobServiceClient
 from hydra_zen import instantiate
-
 from vibe_agent.storage import (
     BlobAssetManagerConfig,
     CosmosStorage,

@@ -5,14 +5,13 @@ import asyncio
 import logging
 import os
 from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
-from typing import List, Optional, cast
+from typing import cast
 
 from cloudevents.sdk.event import v1
 from dapr.conf import settings
 from dapr.ext.grpc import App, TopicEventResponse
 from hydra_zen import builds
 from opentelemetry import trace
-
 from vibe_common.constants import CACHE_PUBSUB_TOPIC, CONTROL_STATUS_PUBSUB, STATUS_PUBSUB_TOPIC
 from vibe_common.dapr import dapr_ready
 from vibe_common.messaging import (
@@ -71,10 +70,10 @@ class Cache:
         pubsubname: str = CONTROL_STATUS_PUBSUB,
         cache_topic: str = CACHE_PUBSUB_TOPIC,
         status_topic: str = STATUS_PUBSUB_TOPIC,
-        logdir: Optional[str] = None,
+        logdir: str | None = None,
         max_log_file_bytes: int = MAX_LOG_FILE_BYTES,
         log_backup_count: int = LOG_BACKUP_COUNT,
-        loglevel: Optional[str] = None,
+        loglevel: str | None = None,
         otel_service_name: str = "",
         running_on_azure: bool = False,
     ):
@@ -97,7 +96,7 @@ class Cache:
 
     def retrieve_possible_output(
         self, cache_info: CacheInfo, exec: Executor, traceparent: str
-    ) -> Optional[OpIOType]:
+    ) -> OpIOType | None:
         possible_output = self.storage.retrieve_output_from_input_if_exists(cache_info)
         # We need traceparent here as abstract event loop mess up the opentelemetry context
         update_telemetry_context(traceparent)
@@ -184,7 +183,7 @@ class Cache:
             return TopicEventResponse("success")
 
         @add_trace
-        def failure_callback(event: v1.Event, e: Exception, tb: List[str]) -> TopicEventResponse:
+        def failure_callback(event: v1.Event, e: Exception, tb: list[str]) -> TopicEventResponse:
             message = event_to_work_message(event)
             content = cast(ExecuteRequestContent, message.content)
             op_config = cast(OperationSpec, content.operation_spec)

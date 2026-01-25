@@ -5,10 +5,11 @@ import logging
 import os
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from copy import deepcopy
 from enum import IntEnum
 from re import Pattern
-from typing import Any, Dict, Iterable, List, NamedTuple, Optional, Set, Tuple, Type, TypeVar, cast
+from typing import Any, NamedTuple, TypeVar, cast
 
 from vibe_common.constants import DEFAULT_OPS_DIR
 from vibe_common.schemas import EntryPointDict, OperationSpec
@@ -46,7 +47,7 @@ class InputFanOut(OperationSpec):
 
     def __init__(self, name: str, data_type: DataVibeType):
         if not is_container_type(data_type):
-            data_type = List[data_type]  # type: ignore
+            data_type = list[data_type]  # type: ignore
         inputs_spec = TypeDictVibe({self.input_port: data_type})
         output_spec = TypeDictVibe({self.output_port: data_type})
         ed: EntryPointDict = {"file": "", "callback_builder": ""}
@@ -85,9 +86,9 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
     param_pattern: "Pattern[str]" = re.compile(r"@from\((.*)\)")
     logger: logging.Logger
     workflow_spec: WorkflowSpec
-    index: Dict[str, GraphNodeType]
-    _sinks: Dict[GraphNodeType, List[str]]
-    _sources: Dict[GraphNodeType, List[str]]
+    index: dict[str, GraphNodeType]
+    _sinks: dict[GraphNodeType, list[str]]
+    _sources: dict[GraphNodeType, list[str]]
 
     def __init__(self, workflow_spec: WorkflowSpec, resolve: bool = True):
         """Instantiate workflow from a workflow specification.
@@ -133,7 +134,7 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
         """
         base_type = get_base_type(input_type)
         if is_vibe_list(ref_type):
-            return cast(Type[List[BaseVibe]], List[base_type])
+            return cast(type[list[BaseVibe]], list[base_type])
         return base_type
 
     def _resolve_types_for_node(self, node: GraphNodeType):
@@ -227,10 +228,10 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
 
     def _remove_label_from_edge(
         self, edges: Iterable[Edge[GraphNodeType, EdgeLabel]]
-    ) -> Set[Tuple[GraphNodeType, GraphNodeType]]:
+    ) -> set[tuple[GraphNodeType, GraphNodeType]]:
         return {e[:-1] for e in edges}
 
-    def _find_fan_out_fan_in_edges(self) -> Tuple[Set[Edge[GraphNodeType, EdgeLabel]], ...]:
+    def _find_fan_out_fan_in_edges(self) -> tuple[set[Edge[GraphNodeType, EdgeLabel]], ...]:
         fanout = set()
         fanin = set()
         for edge in self.edges:
@@ -257,8 +258,8 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
 
     def _update_edges(
         self,
-        fanout: Set[Edge[GraphNodeType, EdgeLabel]],
-        fanin: Set[Edge[GraphNodeType, EdgeLabel]],
+        fanout: set[Edge[GraphNodeType, EdgeLabel]],
+        fanin: set[Edge[GraphNodeType, EdgeLabel]],
     ):
         op_parallelism = {}
         for edge in fanin:
@@ -276,7 +277,7 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
                 raise RuntimeError(f"Nested fan-out at input of {task.name}")
 
     def propagate_labels(
-        self, root: GraphNodeType, parallelism_level: int, op_parallelism: Dict[GraphNodeType, int]
+        self, root: GraphNodeType, parallelism_level: int, op_parallelism: dict[GraphNodeType, int]
     ):
         """Propagate parallelism labels across the graph.
 
@@ -376,7 +377,7 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
     def _resolve_parameters(self, task: SpecNodeType):
         wf_params = self.workflow_spec.parameters
 
-        def resolve(parameters: Dict[str, Any], default: Dict[str, Any]):
+        def resolve(parameters: dict[str, Any], default: dict[str, Any]):
             new_params = deepcopy(parameters)
             for k, v in parameters.items():
                 if isinstance(v, dict):
@@ -395,8 +396,8 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
 
         task.parameters = resolve(task.parameters, task.default_parameters)
 
-    def _build_index(self) -> Dict[str, GraphNodeType]:
-        self.index: Dict[str, GraphNodeType] = {}
+    def _build_index(self) -> dict[str, GraphNodeType]:
+        self.index: dict[str, GraphNodeType] = {}
 
         for k, t in self.workflow_spec.tasks.items():
             task = t.load(self.ops_dir, self.workflow_dir)
@@ -414,10 +415,10 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
 
     def _update_workflow_spec_sources(
         self,
-        sources: Dict[str, List[str]],
+        sources: dict[str, list[str]],
         included_workflow_spec: WorkflowSpec,
         prefix: str,
-    ) -> Iterable[Tuple[str, List[str]]]:
+    ) -> Iterable[tuple[str, list[str]]]:
         for sourcename, targets in sources.items():
             tmp = []
             for target in targets:
@@ -440,10 +441,10 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
 
     def _update_workflow_spec_sinks(
         self,
-        sinks: Dict[str, str],
+        sinks: dict[str, str],
         included_workflow_spec: WorkflowSpec,
         prefix: str,
-    ) -> Iterable[Tuple[str, str]]:
+    ) -> Iterable[tuple[str, str]]:
         for name, real_sink in sinks.items():
             sink_task, sink_name = parse_edge_string(real_sink, -1)
             if sink_task != prefix:
@@ -456,7 +457,7 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
                 yield name, f"{prefix}.{included_workflow_spec.sinks[sink_name]}"
 
     def _update_workflow_spec_edges(
-        self, edges: List[WorkflowSpecEdge], included_workflow_spec: WorkflowSpec, prefix: str
+        self, edges: list[WorkflowSpecEdge], included_workflow_spec: WorkflowSpec, prefix: str
     ) -> Iterable[WorkflowSpecEdge]:
         for edge in edges:
             tmp = self._update_edge_destinations(edge, included_workflow_spec, prefix)
@@ -513,7 +514,7 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
                 raise ValueError(f"'{key}' not in inputs dictionary")
             inputs[key] = True
 
-        missing: List[str] = []
+        missing: list[str] = []
         for key, value in inputs.items():
             if not value:
                 missing.append(f"'{key}'")
@@ -572,18 +573,18 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
         return TypeDictVibe({k: self._get_type_for(v) for k, v in self.sink_mappings.items()})
 
     @property
-    def sources(self) -> Dict[GraphNodeType, List[str]]:
+    def sources(self) -> dict[GraphNodeType, list[str]]:
         return {k: v for k, v in self._sources.items()}
 
     @property
-    def sinks(self) -> Dict[GraphNodeType, List[str]]:
+    def sinks(self) -> dict[GraphNodeType, list[str]]:
         return {k: v for k, v in self._sinks.items()}
 
     @property
-    def edges(self) -> List[WorkflowEdge]:
+    def edges(self) -> list[WorkflowEdge]:
         return [WorkflowEdge(e) for e in super().edges]
 
-    def edges_from(self, node: GraphNodeType) -> List[WorkflowEdge]:
+    def edges_from(self, node: GraphNodeType) -> list[WorkflowEdge]:
         return [WorkflowEdge(e) for e in super().edges_from(node)]
 
     def edge_to(self, node: GraphNodeType, port_name: str):
@@ -599,10 +600,10 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
     def get_node(self, op_name: str) -> WorkflowSpecNode:
         return self.workflow_spec.tasks[op_name]
 
-    def get_op_dir(self, op_name: str) -> Optional[str]:
+    def get_op_dir(self, op_name: str) -> str | None:
         return self.workflow_spec.tasks[op_name].op_dir
 
-    def get_op_parameter(self, op_name: str) -> Optional[Dict[str, Any]]:
+    def get_op_parameter(self, op_name: str) -> dict[str, Any] | None:
         return self.workflow_spec.tasks[op_name].parameters
 
     @classmethod
@@ -611,7 +612,7 @@ class Workflow(Graph[GraphNodeType, EdgeLabel]):
         workflow_path: str,
         ops_base_dir: str = DEFAULT_OPS_DIR,
         workflow_base_dir: str = get_workflow_dir(),
-        parameters_override: Optional[Dict[str, Any]] = None,
+        parameters_override: dict[str, Any] | None = None,
     ) -> "Workflow":
         spec = WorkflowParser.parse(
             workflow_path,

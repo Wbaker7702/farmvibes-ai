@@ -4,9 +4,6 @@
 import logging
 from typing import (
     Any,
-    Dict,
-    List,
-    Union,
     _type_repr,  # type: ignore
     cast,
 )
@@ -96,7 +93,7 @@ def fan_out_workflow_source(workflow: Workflow, source: str):
 
 
 def build_args_for_workflow(
-    user_input: Union[List[Any], Dict[str, Any], SpatioTemporalJson], wf_inputs: List[str]
+    user_input: list[Any] | dict[str, Any] | SpatioTemporalJson, wf_inputs: list[str]
 ) -> OpIOType:
     """
     Get user input and transform it into a dict where the keys match the workflow sources

@@ -5,7 +5,7 @@
 
 import io
 from copy import deepcopy
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -36,16 +36,16 @@ def transparent_cmap(cmap: ListedColormap, max_alpha: float = 0.8, N: int = 255)
 
 
 def _plot_categorical_map(
-    dataset: List[List[float]],
-    color_dict: Dict[int, str],
-    labels: List[str],
-    geom_exterior: Optional[NDArray[Any]] = None,
-    extent: Optional[List[float]] = None,
+    dataset: list[list[float]],
+    color_dict: dict[int, str],
+    labels: list[str],
+    geom_exterior: NDArray[Any] | None = None,
+    extent: list[float] | None = None,
     title: str = "",
     xlabel: str = "",
     ylabel: str = "",
-    fig: Optional[Figure] = None,
-    ax: Optional[Axes] = None,
+    fig: Figure | None = None,
+    ax: Axes | None = None,
 ):
     # Plot the figure
     if not fig or not ax:
@@ -82,16 +82,16 @@ def _plot_categorical_map(
 
 
 def plot_categorical_map(
-    dataset: List[List[float]],
-    color_dict: Dict[int, str],
-    labels: List[str],
-    geom_exterior: Optional[NDArray[Any]] = None,
-    extent: Optional[List[float]] = None,
+    dataset: list[list[float]],
+    color_dict: dict[int, str],
+    labels: list[str],
+    geom_exterior: NDArray[Any] | None = None,
+    extent: list[float] | None = None,
     title: str = "Category Map",
     xlabel: str = "longitude",
     ylabel: str = "latitude",
-    fig: Optional[Figure] = None,
-    ax: Optional[Axes] = None,
+    fig: Figure | None = None,
+    ax: Axes | None = None,
 ):
     """Plot a categorical map with a color dictionary."""
     im, fmt, tickz = _plot_categorical_map(
@@ -114,17 +114,17 @@ def plot_categorical_map(
 
 
 def plot_categorical_maps(
-    datasets: List[List[List[float]]],
-    color_dict: Dict[int, str],
-    labels: List[str],
-    titles: List[str],
+    datasets: list[list[list[float]]],
+    color_dict: dict[int, str],
+    labels: list[str],
+    titles: list[str],
     suptitle: str,
-    geom_exterior: Optional[NDArray[Any]] = None,
-    extent: Optional[List[float]] = None,
+    geom_exterior: NDArray[Any] | None = None,
+    extent: list[float] | None = None,
     xlabel: str = "",
     ylabel: str = "",
     n_cols: int = 2,
-    figsize: Tuple[int, int] = (12, 10),
+    figsize: tuple[int, int] = (12, 10),
 ):
     """Plot multiple categorical maps side by side."""
     rows = int(np.ceil(len(datasets) / n_cols))

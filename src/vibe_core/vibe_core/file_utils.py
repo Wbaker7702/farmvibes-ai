@@ -4,12 +4,12 @@
 """Utility functions for working with files."""
 
 import os
-from typing import Any, Dict
+from typing import Any
 
 import yaml
 
 
-def write_yaml(path: str, contents: Dict[str, Any]):
+def write_yaml(path: str, contents: dict[str, Any]):
     """Write contents to a YAML file, creating the parent directory if it doesn't exist yet.
 
     Args:

@@ -10,7 +10,6 @@ import os
 from logging import Filter, LogRecord, getLogger
 from logging.handlers import RotatingFileHandler
 from platform import node
-from typing import Dict, List, Optional
 
 LOG_FORMAT = "[%(asctime)s] [%(hostname)s] %(levelname)s [%(name)s:%(lineno)s] %(message)s"
 """The default log format."""
@@ -22,7 +21,7 @@ JSON_FORMAT = (
 )
 """JSON log format."""
 
-DEFAULT_LOGGER_LEVELS: Dict[str, str] = {
+DEFAULT_LOGGER_LEVELS: dict[str, str] = {
     "gdal": "INFO",
     "rasterio": "INFO",
     "urllib3": "INFO",
@@ -119,10 +118,10 @@ def change_logger_level(loggername: str, level: str):
 
 
 def configure_logging(
-    default_level: Optional[str] = None,
-    logdir: Optional[str] = None,
-    max_log_file_bytes: Optional[int] = None,
-    log_backup_count: Optional[int] = None,
+    default_level: str | None = None,
+    logdir: str | None = None,
+    max_log_file_bytes: int | None = None,
+    log_backup_count: int | None = None,
     logfile: str = f"{node()}.log",
     json: bool = True,
     appname: str = "",
@@ -145,7 +144,7 @@ def configure_logging(
         json: Flag to enable or disable JSON format.
         appname: Application name to be filtered.
     """
-    handlers: List[logging.Handler] = [logging.StreamHandler()]
+    handlers: list[logging.Handler] = [logging.StreamHandler()]
     default_level = "INFO" if default_level is None else default_level
 
     if logdir and max_log_file_bytes and log_backup_count:

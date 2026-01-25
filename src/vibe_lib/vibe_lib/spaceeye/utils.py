@@ -1,14 +1,15 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Dict, List, Sequence, TypeVar
+from collections.abc import Sequence
+from typing import TypeVar
 
 from vibe_core.data import S2ProcessingLevel, Sentinel2Product
 
 T = TypeVar("T", bound=Sentinel2Product)
 
 QUANTIFICATION_VALUE = 10000
-SPACEEYE_TO_SPYNDEX_BAND_NAMES: Dict[str, str] = {
+SPACEEYE_TO_SPYNDEX_BAND_NAMES: dict[str, str] = {
     "B02": "B",
     "B03": "G",
     "B04": "R",
@@ -22,7 +23,7 @@ SPACEEYE_TO_SPYNDEX_BAND_NAMES: Dict[str, str] = {
 }
 
 
-def find_s2_product(product_name: str, products: List[T]) -> T:
+def find_s2_product(product_name: str, products: list[T]) -> T:
     for product in products:
         if product.product_name == product_name:
             return product

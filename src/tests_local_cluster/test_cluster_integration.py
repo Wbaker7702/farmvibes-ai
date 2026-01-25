@@ -5,14 +5,13 @@ import codecs
 import getpass
 import os
 import shutil
+from collections.abc import Callable
 from datetime import datetime, timezone
-from typing import Callable, Union
 
 import numpy as np
 import pytest
 import rasterio
 from shapely.geometry import Polygon
-
 from vibe_core.cli.helper import execute_cmd
 from vibe_core.cli.local import find_redis_master
 from vibe_core.cli.osartifacts import OSArtifacts
@@ -40,7 +39,7 @@ class KubectlRedisWrapper(KubectlWrapper):
         )
         super().__init__(os_artifacts=OSArtifacts(), cluster_name=self.cluster_name)
 
-    def delete_keys_with_prefix(self, prefix: str) -> Union[str, None]:
+    def delete_keys_with_prefix(self, prefix: str) -> str | None:
         result = self.get_secret("redis", ".data.redis-password", self.cluster_name)
         redis_password = codecs.decode(result.encode(), "base64").decode()
         master_pod, redis_master, kind = find_redis_master(self)

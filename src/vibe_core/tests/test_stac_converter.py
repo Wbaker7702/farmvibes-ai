@@ -6,12 +6,11 @@
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any
 
 import pytest
 from shapely import geometry as shpg
 from shapely.geometry.base import BaseGeometry
-
 from vibe_core.data import AssetVibe, DataVibe, Raster, StacConverter
 
 
@@ -21,22 +20,22 @@ class DateVibe(DataVibe):
     int_field: int
     str_field: str
     other_field: Any
-    other_list: List[str]
-    date_list: List[datetime]
-    date_dict: Dict[str, datetime]
-    date_tuple: Tuple[datetime, datetime, datetime]
-    mixed_tuple: Tuple[int, datetime]
-    var_tuple: Tuple[datetime, ...]
-    nested_list: List[List[datetime]]
-    dict_list: Dict[str, List[datetime]]
-    super_nest: Dict[Any, List[Dict[Any, Dict[Any, Tuple[datetime, ...]]]]]
-    super_nest_no: Dict[Any, List[Dict[Any, Dict[Any, Tuple[Any, ...]]]]]
+    other_list: list[str]
+    date_list: list[datetime]
+    date_dict: dict[str, datetime]
+    date_tuple: tuple[datetime, datetime, datetime]
+    mixed_tuple: tuple[int, datetime]
+    var_tuple: tuple[datetime, ...]
+    nested_list: list[list[datetime]]
+    dict_list: dict[str, list[datetime]]
+    super_nest: dict[Any, list[dict[Any, dict[Any, tuple[datetime, ...]]]]]
+    super_nest_no: dict[Any, list[dict[Any, dict[Any, tuple[Any, ...]]]]]
 
 
 @dataclass
 class ShapeVibe(DataVibe):
     shape: BaseGeometry
-    shape_dict: Dict[str, BaseGeometry]
+    shape_dict: dict[str, BaseGeometry]
 
 
 @pytest.fixture
@@ -47,7 +46,7 @@ def converter() -> StacConverter:
 def test_conversion_roundtrip(converter: StacConverter, tmp_path: Path):
     asset_path = tmp_path.as_posix()
     now = datetime.now()
-    geom: Dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
+    geom: dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
     terravibes_data = DataVibe(id="assetless", time_range=(now, now), geometry=geom, assets=[])
     # Assetless DataVibe conversion
     assert converter.from_stac_item(converter.to_stac_item(terravibes_data)) == terravibes_data
@@ -64,7 +63,7 @@ def test_conversion_roundtrip(converter: StacConverter, tmp_path: Path):
 def test_conversion_raster(converter: StacConverter, tmp_path: Path):
     asset_path = tmp_path.as_posix()
     now = datetime.now()
-    geom: Dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
+    geom: dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
     tiff_asset = AssetVibe(reference=asset_path, type="image/tiff", id="tiff_asset")
     json_asset = AssetVibe(reference=asset_path, type="application/json", id="json_asset")
     raster = Raster(
@@ -83,7 +82,7 @@ def test_conversion_raster(converter: StacConverter, tmp_path: Path):
 
 def test_datetime_field_serialization(converter: StacConverter):
     now = datetime.now()
-    geom: Dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
+    geom: dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
     test_vibe = DateVibe(
         "assetless",
         (now, now),
@@ -112,7 +111,7 @@ def test_datetime_field_serialization(converter: StacConverter):
 
 def test_geom_field_serialization(converter: StacConverter):
     now = datetime.now()
-    geom: Dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
+    geom: dict[str, Any] = shpg.mapping(shpg.box(-1, -1, 1, 1))
     test_vibe = ShapeVibe(
         "assetless",
         (now, now),

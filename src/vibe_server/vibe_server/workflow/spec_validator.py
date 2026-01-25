@@ -2,7 +2,6 @@
 # Licensed under the MIT License.
 
 import warnings
-from typing import List
 
 from vibe_common.schemas import OperationSpec
 
@@ -67,7 +66,7 @@ class WorkflowSpecValidator:
         return cls._validate_node_list(spec, [v for v in spec.sinks.values()], "sink")
 
     @classmethod
-    def _validate_node_list(cls, spec: WorkflowSpec, ref: List[str], type: str) -> bool:
+    def _validate_node_list(cls, spec: WorkflowSpec, ref: list[str], type: str) -> bool:
         for thing in ref:
             nodename, _ = parse_edge_string(thing)
             cls._validate_node_exists(spec, nodename, type)
