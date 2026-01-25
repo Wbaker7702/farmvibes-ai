@@ -4,7 +4,6 @@
 from typing import Any
 
 import pytest
-
 from vibe_common.statestore import StateStore
 
 

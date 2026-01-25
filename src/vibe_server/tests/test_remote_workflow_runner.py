@@ -6,13 +6,12 @@ import sys
 import traceback
 from asyncio.queues import Queue
 from datetime import datetime, timezone
-from typing import Any, Optional, Tuple, cast
+from typing import Any, cast
 from unittest.mock import AsyncMock, patch
 
 import pydantic
 import pytest
 from shapely.geometry import Polygon, mapping
-
 from vibe_common.input_handlers import gen_stac_item_from_bounds
 from vibe_common.messaging import (
     ErrorContent,
@@ -51,7 +50,7 @@ class FakeMessage(str):
 
 
 @pytest.fixture
-def time_range() -> Tuple[datetime, datetime]:
+def time_range() -> tuple[datetime, datetime]:
     return (
         datetime(year=2021, month=2, day=1, tzinfo=timezone.utc),
         datetime(year=2021, month=2, day=11, tzinfo=timezone.utc),
@@ -74,7 +73,7 @@ def input_polygon() -> Polygon:
 
 
 @pytest.fixture
-def helloworld_input(input_polygon: Polygon, time_range: Tuple[datetime, datetime]):
+def helloworld_input(input_polygon: Polygon, time_range: tuple[datetime, datetime]):
     return gen_stac_item_from_bounds(mapping(input_polygon), time_range[0], time_range[1])
 
 
@@ -130,7 +129,7 @@ async def test_message_router_len():
 
 
 def build_reply(
-    parent_header: MessageHeader, op: Optional[OperationSpec] = None, failure: bool = False
+    parent_header: MessageHeader, op: OperationSpec | None = None, failure: bool = False
 ) -> WorkMessage:
     if op is None:
         output = {}
@@ -176,7 +175,7 @@ async def test_remote_workflow_runner_runs(
     helloworld_input: OpIOType,
     workflow_execution_message: WorkMessage,
 ):
-    inqueue: "Queue[WorkMessage]" = Queue()
+    inqueue: Queue[WorkMessage] = Queue()
     handler = MessageRouter(inqueue)
     workflow = Workflow.build(get_fake_workflow_path("str_input"), fake_ops_dir, fake_workflows_dir)
     io_mapper = WorkflowIOHandler(workflow)
@@ -214,7 +213,7 @@ async def test_remote_workflow_runner_fails(
     helloworld_input: OpIOType,
     workflow_execution_message: WorkMessage,
 ):
-    inqueue: "Queue[WorkMessage]" = Queue()
+    inqueue: Queue[WorkMessage] = Queue()
     handler = MessageRouter(inqueue)
     workflow = Workflow.build(get_fake_workflow_path("str_input"), fake_ops_dir, fake_workflows_dir)
     io_mapper = WorkflowIOHandler(workflow)

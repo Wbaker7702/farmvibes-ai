@@ -3,10 +3,8 @@
 
 import os
 from pathlib import Path
-from typing import List
 
 import pytest
-
 from vibe_agent.ops import OperationFactory
 from vibe_agent.storage.asset_management import LocalFileAssetManager
 from vibe_common.constants import DEFAULT_OPS_DIR
@@ -24,7 +22,7 @@ def fake_storage(tmp_path: Path) -> FakeStorage:
 def test_all_ops_pass_sanity_check(fake_storage: FakeStorage):
     not_sane = [FileNotFoundError, RuntimeError]
     factory = OperationFactory(fake_storage, AzureSecretProvider())
-    failures: List[str] = []
+    failures: list[str] = []
     for dirpath, _, filenames in os.walk(DEFAULT_OPS_DIR):
         for fn in filenames:
             if not fn.endswith(".yaml"):

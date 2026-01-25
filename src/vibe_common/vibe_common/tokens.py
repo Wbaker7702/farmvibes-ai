@@ -4,7 +4,7 @@
 import logging
 from abc import ABC, abstractmethod
 from datetime import datetime, timedelta
-from typing import Dict, Optional, Union, cast
+from typing import cast
 from urllib.parse import urljoin, urlparse
 
 from azure.core.credentials import TokenCredential
@@ -24,13 +24,13 @@ class StorageUserKey(ABC):
         raise NotImplementedError("Subclass needs to implement this")
 
     @abstractmethod
-    def get_access_key(self) -> Union[UserDelegationKey, str]:
+    def get_access_key(self) -> UserDelegationKey | str:
         raise NotImplementedError("Subclass needs to implement this")
 
 
 class StorageUserKeyCredentialed(StorageUserKey):
     delegation_key: UserDelegationKey
-    key_expiration: Optional[datetime]
+    key_expiration: datetime | None
     sas_expiration: timedelta
 
     def __init__(
@@ -38,7 +38,7 @@ class StorageUserKeyCredentialed(StorageUserKey):
         url: str,
         sas_expiration: timedelta,
         key_lease_time: timedelta,
-        credential: Optional[TokenCredential] = None,
+        credential: TokenCredential | None = None,
     ):
         self.sas_expiration = sas_expiration
         self.key_lease_time = key_lease_time
@@ -68,7 +68,7 @@ class StorageUserKeyCredentialed(StorageUserKey):
         client = self._get_client()
         self.delegation_key = client.get_user_delegation_key(datetime.utcnow(), self.key_expiration)
 
-    def get_access_key(self) -> Union[UserDelegationKey, str]:
+    def get_access_key(self) -> UserDelegationKey | str:
         if not self.is_valid():
             self._generate()
         return self.delegation_key
@@ -93,7 +93,7 @@ class StorageUserKeyConnectionString(StorageUserKey):
     def is_valid(self) -> bool:
         return True
 
-    def get_access_key(self) -> Union[UserDelegationKey, str]:
+    def get_access_key(self) -> UserDelegationKey | str:
         client = self._get_client()
         return client.credential.account_key
 
@@ -101,7 +101,7 @@ class StorageUserKeyConnectionString(StorageUserKey):
 class BlobTokenManager(ABC):
     sas_expiration_days: int
     lease_time_multiplier: int
-    user_key_cache: Dict[str, StorageUserKey] = {}
+    user_key_cache: dict[str, StorageUserKey] = {}
 
     def __init__(
         self,
@@ -148,7 +148,7 @@ class BlobTokenManagerCredentialed(BlobTokenManager):
         self,
         sas_expiration_days: int = 1,
         lease_time_ratio: int = 2,
-        credential: Optional[TokenCredential] = None,
+        credential: TokenCredential | None = None,
     ):
         super().__init__(sas_expiration_days, lease_time_ratio)
         self.credential = DefaultAzureCredential() if credential is None else credential

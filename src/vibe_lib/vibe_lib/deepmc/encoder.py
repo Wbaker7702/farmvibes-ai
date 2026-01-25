@@ -1,7 +1,6 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Optional
 
 from torch import Tensor, nn
 
@@ -58,7 +57,7 @@ class Encoder(nn.Sequential):
 
         self.dropout = nn.Dropout(dropout)
 
-    def forward(self, x: Tensor, mask: Optional[Tensor] = None):
+    def forward(self, x: Tensor, mask: Tensor | None = None):
         seq_len = x.size(1)
 
         # adding embedding and position encoding.

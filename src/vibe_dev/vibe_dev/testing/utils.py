@@ -1,12 +1,10 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import List
 from unittest import TestCase
 
 import yaml
 from azure.identity import AzureCliCredential
-
 from vibe_agent.ops import OperationFactoryConfig, OpIOType
 from vibe_agent.storage import StorageConfig
 from vibe_common.secret_provider import AzureSecretProviderConfig
@@ -19,7 +17,7 @@ from ..local_runner import LocalWorkflowRunner
 
 class WorkflowTestHelper:
     @staticmethod
-    def get_groundtruth_for_workflow(workflow_path: str) -> List[str]:
+    def get_groundtruth_for_workflow(workflow_path: str) -> list[str]:
         with open(workflow_path) as yaml_file:
             workflow_def = yaml.safe_load(yaml_file)
 

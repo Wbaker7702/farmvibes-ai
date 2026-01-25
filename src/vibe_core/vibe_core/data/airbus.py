@@ -4,7 +4,7 @@
 """AirBus data types."""
 
 from dataclasses import dataclass
-from typing import Any, Dict
+from typing import Any
 
 from .core_types import DataVibe
 from .rasters import Raster
@@ -17,7 +17,7 @@ class AirbusProduct(DataVibe):
     acquisition_id: str
     """The ID of the acquisition."""
 
-    extra_info: Dict[str, Any]
+    extra_info: dict[str, Any]
     """A dictionary with extra information about the product."""
 
 

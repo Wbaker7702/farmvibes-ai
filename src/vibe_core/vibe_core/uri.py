@@ -38,7 +38,7 @@ def local_uri_to_path(uri: str) -> str:
     parsed = urlparse(uri)
     if parsed.scheme == "":  # Assume it is a path
         return uri
-    host = "{0}{0}{mnt}{0}".format(os.path.sep, mnt=parsed.netloc)
+    host = f"{os.path.sep}{os.path.sep}{parsed.netloc}{os.path.sep}"
     return os.path.normpath(os.path.join(host, url2pathname(unquote(parsed.path))))
 
 

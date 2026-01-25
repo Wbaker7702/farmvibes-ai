@@ -2,11 +2,10 @@
 # Licensed under the MIT License.
 
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict
+from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
-
 from vibe_common.input_handlers import gen_stac_item_from_bounds, handle_non_collection
 
 
@@ -14,7 +13,7 @@ def test_with_feature_geojson():
     start_date = datetime.now(timezone.utc)
     end_date = start_date - timedelta(days=6 * 30)
 
-    test_feature: Dict[str, Any] = {
+    test_feature: dict[str, Any] = {
         "type": "Feature",
         "properties": {"Name": "some_name"},
         "geometry": {
@@ -42,7 +41,7 @@ def test_with_geometry_geojson():
     start_date = datetime.now(timezone.utc)
     end_date = start_date - timedelta(days=6 * 30)
 
-    test_geometry: Dict[str, Any] = {
+    test_geometry: dict[str, Any] = {
         "type": "Polygon",
         "name": "some_name",
         "coordinates": [
@@ -85,7 +84,7 @@ def test_with_feature_collection_geojson(mock_handle: Mock):
         },
     }
 
-    test_collection: Dict[str, Any] = {
+    test_collection: dict[str, Any] = {
         "type": "FeatureCollection",
         "name": "some_name",
         "features": [test_feature],

@@ -1,63 +1,63 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, Dict, List, Union
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 
 class MapUnit(BaseModel):
     id: str = Field(alias="@id")
-    area: Union[None, str] = Field(alias="@area")
-    year: Union[None, str] = Field(alias="Year")
-    inputCrop: Union[None, str] = Field(alias="InputCrop")
-    irrigated: Union[None, str] = Field(alias="Irrigated")
-    agcprd: Union[None, str]
-    abgdefac: Union[None, str]
-    accrste_1_: Union[None, str]
-    crpval: Union[None, str]
-    rain: Union[None, str]
-    cgrain: Union[None, str]
-    cinput: Union[None, str]
-    eupacc_1_: Union[None, str]
-    fertot_1_1_: Union[None, str]
-    fertac_1_: Union[None, str]
-    irrtot: Union[None, str]
-    metabe_1_1_: Union[None, str]
-    metabe_2_1_: Union[None, str]
-    nfixac: Union[None, str]
-    omadae_1_: Union[None, str]
-    petann: Union[None, str]
-    stdede_1_: Union[None, str]
-    struce_1_1_: Union[None, str]
-    struce_2_1_: Union[None, str]
-    tnetmn_1_: Union[None, str]
-    tminrl_1_: Union[None, str]
-    gromin_1_: Union[None, str]
-    somse_1_: Union[None, str]
-    somsc: Union[None, str]
-    strmac_2_: Union[None, str]
-    volpac: Union[None, str]
-    aagdefac: Union[None, str]
-    accrst: Union[None, str]
-    aglivc: Union[None, str]
-    bgdefac: Union[None, str]
-    bglivcm: Union[None, str]
-    crmvst: Union[None, str]
-    crootc: Union[None, str]
-    fbrchc: Union[None, str]
-    frootcm: Union[None, str]
-    metabc_1_: Union[None, str]
-    metabc_2_: Union[None, str]
-    omadac: Union[None, str]
-    rlwodc: Union[None, str]
-    stdedc: Union[None, str]
-    strmac_1_: Union[None, str]
-    strmac_6_: Union[None, str]
-    strucc_1_: Union[None, str]
-    n2oflux: Union[None, str]
-    annppt: Union[None, str]
-    noflux: Union[None, str]
+    area: None | str = Field(alias="@area")
+    year: None | str = Field(alias="Year")
+    inputCrop: None | str = Field(alias="InputCrop")
+    irrigated: None | str = Field(alias="Irrigated")
+    agcprd: None | str
+    abgdefac: None | str
+    accrste_1_: None | str
+    crpval: None | str
+    rain: None | str
+    cgrain: None | str
+    cinput: None | str
+    eupacc_1_: None | str
+    fertot_1_1_: None | str
+    fertac_1_: None | str
+    irrtot: None | str
+    metabe_1_1_: None | str
+    metabe_2_1_: None | str
+    nfixac: None | str
+    omadae_1_: None | str
+    petann: None | str
+    stdede_1_: None | str
+    struce_1_1_: None | str
+    struce_2_1_: None | str
+    tnetmn_1_: None | str
+    tminrl_1_: None | str
+    gromin_1_: None | str
+    somse_1_: None | str
+    somsc: None | str
+    strmac_2_: None | str
+    volpac: None | str
+    aagdefac: None | str
+    accrst: None | str
+    aglivc: None | str
+    bgdefac: None | str
+    bglivcm: None | str
+    crmvst: None | str
+    crootc: None | str
+    fbrchc: None | str
+    frootcm: None | str
+    metabc_1_: None | str
+    metabc_2_: None | str
+    omadac: None | str
+    rlwodc: None | str
+    stdedc: None | str
+    strmac_1_: None | str
+    strmac_6_: None | str
+    strucc_1_: None | str
+    n2oflux: None | str
+    annppt: None | str
+    noflux: None | str
 
     class Config:
         allow_population_by_field_name = True
@@ -118,7 +118,7 @@ class CometOutput(BaseModel):
 
 class ScenarioMapUnit(BaseModel):
     name: str = Field(alias="@name")
-    mapUnit: Union[List[MapUnit], MapUnit] = Field(alias="MapUnit")
+    mapUnit: list[MapUnit] | MapUnit = Field(alias="MapUnit")
 
     class Config:
         allow_population_by_field_name = True
@@ -126,7 +126,7 @@ class ScenarioMapUnit(BaseModel):
 
 class ModelRunChild(BaseModel):
     name: str = Field(alias="@name")
-    scenario: List[Union[ScenarioMapUnit, CometOutput]] = Field(alias="Scenario")
+    scenario: list[ScenarioMapUnit | CometOutput] = Field(alias="Scenario")
 
     class Config:
         allow_population_by_field_name = True
@@ -157,4 +157,4 @@ class CometResponse(BaseModel):
 
 class CarbonOffset(BaseModel):
     id: str
-    data: Dict[str, Any]
+    data: dict[str, Any]

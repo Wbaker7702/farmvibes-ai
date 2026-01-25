@@ -11,7 +11,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from queue import Queue
 from tempfile import TemporaryDirectory
 from threading import Thread
-from typing import Any, Optional, cast
+from typing import Any, cast
 
 import requests
 from pydantic.main import BaseModel
@@ -40,7 +40,7 @@ class CometHTTPServer(Thread):
         self.comet_request = comet_request
         self.ngrok_token = comet_request.ngrokToken
         self.server = HTTPServer((HTTP_SERVER_HOST, HTTP_SERVER_PORT), handler)
-        self.tunnel: Optional[Any] = None
+        self.tunnel: Any | None = None
         self.tmpdir = TemporaryDirectory()
         self.ngrok_config = conf.get_default()
         self.ngrok_config.ngrok_path = os.path.join(self.tmpdir.name, "ngrok")  # type: ignore

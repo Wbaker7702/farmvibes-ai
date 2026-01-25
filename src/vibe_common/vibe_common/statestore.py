@@ -5,7 +5,7 @@
 # -*- coding: utf-8 -*-
 
 import logging
-from typing import Any, List, Optional, Protocol, TypedDict
+from typing import Any, Protocol, TypedDict
 
 from vibe_common.constants import STATE_URL_TEMPLATE
 from vibe_common.vibe_dapr_client import VibeDaprClient
@@ -18,20 +18,20 @@ METADATA = {"partitionKey": "eywa"}
 class TransactionOperation(TypedDict):
     key: str
     operation: str
-    value: Optional[Any]
+    value: Any | None
 
 
 class StateStoreProtocol(Protocol):
-    async def retrieve(self, key: str, traceparent: Optional[str] = None) -> Any: ...
+    async def retrieve(self, key: str, traceparent: str | None = None) -> Any: ...
 
     async def retrieve_bulk(
-        self, keys: List[str], parallelism: int = 2, traceparent: Optional[str] = None
-    ) -> List[Any]: ...
+        self, keys: list[str], parallelism: int = 2, traceparent: str | None = None
+    ) -> list[Any]: ...
 
-    async def store(self, key: str, obj: Any, traceparent: Optional[str] = None) -> bool: ...
+    async def store(self, key: str, obj: Any, traceparent: str | None = None) -> bool: ...
 
     async def transaction(
-        self, operations: List[TransactionOperation], traceparent: Optional[str] = None
+        self, operations: list[TransactionOperation], traceparent: str | None = None
     ) -> bool: ...
 
 
@@ -46,7 +46,7 @@ class StateStore(StateStoreProtocol):
         self.partition_key: str = partition_key
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
 
-    async def retrieve(self, key: str, traceparent: Optional[str] = None) -> Any:
+    async def retrieve(self, key: str, traceparent: str | None = None) -> Any:
         try:
             response = await self.vibe_dapr_client.get(
                 STATE_URL_TEMPLATE.format(self.state_store, key),
@@ -59,8 +59,8 @@ class StateStore(StateStoreProtocol):
             raise KeyError(f"Key {key} not found") from e
 
     async def retrieve_bulk(
-        self, keys: List[str], parallelism: int = 8, traceparent: Optional[str] = None
-    ) -> List[Any]:
+        self, keys: list[str], parallelism: int = 8, traceparent: str | None = None
+    ) -> list[Any]:
         """Retrieves keys in bulk.
 
         This only exists because our UI needs to display details about all
@@ -87,7 +87,7 @@ class StateStore(StateStoreProtocol):
             raise KeyError(f"Failed to retrieve keys {keyset} from state store.")
         return [state["data"] for state in states]
 
-    async def store(self, key: str, obj: Any, traceparent: Optional[str] = None) -> None:
+    async def store(self, key: str, obj: Any, traceparent: str | None = None) -> None:
         response = await self.vibe_dapr_client.post(
             STATE_URL_TEMPLATE.format(self.state_store, ""),
             data=[
@@ -102,7 +102,7 @@ class StateStore(StateStoreProtocol):
         assert response.ok, "Failed to store state, but underlying method didn't capture it"
 
     async def transaction(
-        self, operations: List[TransactionOperation], traceparent: Optional[str] = None
+        self, operations: list[TransactionOperation], traceparent: str | None = None
     ) -> None:
         queries = [
             {

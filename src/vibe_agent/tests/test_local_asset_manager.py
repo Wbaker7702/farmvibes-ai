@@ -7,7 +7,6 @@ from unittest.mock import MagicMock, Mock, patch
 
 import pytest
 import requests
-
 from vibe_agent.storage.asset_management import LocalFileAssetManager
 
 

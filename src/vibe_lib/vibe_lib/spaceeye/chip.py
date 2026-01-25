@@ -9,7 +9,8 @@ to disk as they are computed.
 
 import logging
 import os
-from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union, cast, overload
+from collections.abc import Callable
+from typing import Any, TypeVar, cast, overload
 
 import geopandas as gpd
 import numpy as np
@@ -24,7 +25,6 @@ from rasterio.windows import transform as window_transform
 from shapely import geometry as shpg
 from shapely.geometry.base import BaseGeometry
 from torch.utils.data import DataLoader, Dataset
-
 from vibe_core.data import Raster
 from vibe_core.data.rasters import RasterChunk
 
@@ -34,7 +34,7 @@ from .dataset import Dims, get_read_windows, get_write_windows
 LOGGER = logging.getLogger(__name__)
 T = TypeVar("T", bound=Raster)
 
-ChipDataType = Tuple[NDArray[Any], NDArray[Any], Dict[str, Any]]
+ChipDataType = tuple[NDArray[Any], NDArray[Any], dict[str, Any]]
 
 EPS = 1e-6
 
@@ -83,7 +83,7 @@ class InMemoryReader:
         x = raster_cache["data"][:, i, j]
         return x.astype(np.float32), x == raster_cache["meta"]["nodata"]
 
-    def __call__(self, raster: Raster, window: Window, out_shape: Tuple[int, int]):
+    def __call__(self, raster: Raster, window: Window, out_shape: tuple[int, int]):
         win_data, win_mask = self._read_data_from_cache(raster, window)
         if win_data.shape[1:] != out_shape:
             raise ValueError(
@@ -104,15 +104,13 @@ class ChipDataset(Dataset[ChipDataType]):
 
     def __init__(
         self,
-        rasters: List[T],
+        rasters: list[T],
         chip_size: Dims,
         step_size: Dims,
         downsampling: int = 1,
-        nodata: Optional[float] = None,
-        geometry_or_chunk: Optional[Union[BaseGeometry, RasterChunk]] = None,
-        reader: Optional[
-            Callable[[T, Window, Tuple[int, int]], Tuple[NDArray[Any], NDArray[Any]]]
-        ] = None,
+        nodata: float | None = None,
+        geometry_or_chunk: BaseGeometry | RasterChunk | None = None,
+        reader: Callable[[T, Window, tuple[int, int]], tuple[NDArray[Any], NDArray[Any]]] | None = None,
         dtype: str = "float32",
     ):
         self.rasters = rasters
@@ -182,8 +180,8 @@ class ChipDataset(Dataset[ChipDataType]):
     def _read_meta(
         self,
         url: str,
-        geometry_or_chunk: Optional[Union[BaseGeometry, RasterChunk]] = None,
-        nodata: Optional[float] = None,
+        geometry_or_chunk: BaseGeometry | RasterChunk | None = None,
+        nodata: float | None = None,
     ):
         with rasterio.open(url) as src:
             self.crs = src.crs
@@ -229,8 +227,8 @@ class ChipDataset(Dataset[ChipDataType]):
 
     @staticmethod
     def _default_reader(
-        raster: Raster, window: Window, out_shape: Tuple[int, int]
-    ) -> Tuple[NDArray[np.float32], NDArray[np.bool_]]:
+        raster: Raster, window: Window, out_shape: tuple[int, int]
+    ) -> tuple[NDArray[np.float32], NDArray[np.bool_]]:
         with rasterio.open(raster.raster_asset.url) as src:
             x = src.read(window=window, out_shape=out_shape, masked=True).astype(np.float32)
         x = cast(MaskedArrayType, x)
@@ -262,15 +260,13 @@ class ChipDataset(Dataset[ChipDataType]):
 class StackOnChannelsChipDataset(ChipDataset):
     def __init__(
         self,
-        rasters: List[List[T]],
+        rasters: list[list[T]],
         chip_size: Dims,
         step_size: Dims,
         downsampling: int = 1,
-        nodata: Optional[float] = None,
-        geometry_or_chunk: Optional[Union[BaseGeometry, RasterChunk]] = None,
-        reader: Optional[
-            Callable[[T, Window, Tuple[int, int]], Tuple[NDArray[Any], NDArray[Any]]]
-        ] = None,
+        nodata: float | None = None,
+        geometry_or_chunk: BaseGeometry | RasterChunk | None = None,
+        reader: Callable[[T, Window, tuple[int, int]], tuple[NDArray[Any], NDArray[Any]]] | None = None,
     ):
         super().__init__(
             rasters[0], chip_size, step_size, downsampling, nodata, geometry_or_chunk, reader
@@ -295,9 +291,9 @@ class StackOnChannelsChipDataset(ChipDataset):
         # Convert sequence of tuples to tuple of sequences
         # (d, i), (d, i), (d, i) -> (d, d, d), (i, i, i)
         chip_data, chip_mask, chip_info = zip(*(d[idx] for d in self.datasets))
-        chip_data = cast(List[NDArray[Any]], chip_data)
-        chip_mask = cast(List[NDArray[Any]], chip_mask)
-        chip_info = cast(List[Dict[str, str]], chip_info)
+        chip_data = cast(list[NDArray[Any]], chip_data)
+        chip_mask = cast(list[NDArray[Any]], chip_mask)
+        chip_info = cast(list[dict[str, str]], chip_info)
         assert all(
             chip_info[0][k] == c[k]
             for c in chip_info
@@ -309,22 +305,22 @@ class StackOnChannelsChipDataset(ChipDataset):
 
 
 def custom_collate(
-    samples: List[ChipDataType],
-) -> Tuple[NDArray[Any], NDArray[Any], List[Dict[str, Any]]]:
+    samples: list[ChipDataType],
+) -> tuple[NDArray[Any], NDArray[Any], list[dict[str, Any]]]:
     """Custom function for joining samples from `ChipDataset` into a batch"""
     chip_data, chip_mask, write_info = zip(*samples)
-    chip_data = cast(List[NDArray[Any]], chip_data)
-    chip_mask = cast(List[NDArray[Any]], chip_mask)
-    write_info = cast(List[Dict[str, Any]], write_info)
+    chip_data = cast(list[NDArray[Any]], chip_data)
+    chip_mask = cast(list[NDArray[Any]], chip_mask)
+    write_info = cast(list[dict[str, Any]], write_info)
     return collate_data(chip_data), collate_data(chip_mask), write_info
 
 
 @overload
-def collate_data(data: List[NDArray[Any]]) -> NDArray[Any]: ...
+def collate_data(data: list[NDArray[Any]]) -> NDArray[Any]: ...
 
 
 @overload
-def collate_data(data: Dict[Any, NDArray[Any]]) -> Dict[Any, NDArray[Any]]: ...
+def collate_data(data: dict[Any, NDArray[Any]]) -> dict[Any, NDArray[Any]]: ...
 
 
 @overload
@@ -332,8 +328,8 @@ def collate_data(data: NDArray[Any]) -> NDArray[Any]: ...
 
 
 def collate_data(
-    data: Union[List[NDArray[Any]], Dict[Any, NDArray[Any]], NDArray[Any]],
-) -> Union[Dict[Any, NDArray[Any]], NDArray[Any]]:
+    data: list[NDArray[Any]] | dict[Any, NDArray[Any]] | NDArray[Any],
+) -> dict[Any, NDArray[Any]] | NDArray[Any]:
     if isinstance(data, dict):
         return {k: collate_data(v) for k, v in data.items()}
     if isinstance(data, (list, tuple)):
@@ -350,7 +346,7 @@ def get_loader(
     batch_size: int,
     num_workers: int = 1,
     collate_fn: Callable[
-        [List[ChipDataType]], Tuple[NDArray[Any], NDArray[Any], List[Dict[str, Any]]]
+        [list[ChipDataType]], tuple[NDArray[Any], NDArray[Any], list[dict[str, Any]]]
     ] = custom_collate,
 ):
     return DataLoader(
@@ -370,17 +366,17 @@ def predict_chips(
     post_process: Callable[[NDArray[Any], NDArray[Any], NDArray[Any]], NDArray[Any]] = lambda *x: x[
         -1
     ],
-) -> List[str]:
+) -> list[str]:
     """
     Function to extract chips, compute model predictions, and save to disk.
 
     Optionally accepts `pre_process` and `post_process` functions which are
     called before and after model predictions, respectively.
     """
-    filepaths: List[str] = []
+    filepaths: list[str] = []
     dataset = cast(ChipDataset, dataloader.dataset)
     get_filename = dataset.get_filename
-    out_shape: Optional[Tuple[int, ...]] = None
+    out_shape: tuple[int, ...] | None = None
     for batch_idx, batch in enumerate(dataloader):
         LOGGER.info(f"Running model for batch ({batch_idx + 1}/{len(dataloader)})")
         chip_data, chip_mask, write_info_list = batch
@@ -406,9 +402,9 @@ def predict_chips(
 def write_prediction_to_file(
     chip_data: NDArray[Any],
     chip_mask: NDArray[Any],
-    write_info_list: List[Dict[str, Any]],
+    write_info_list: list[dict[str, Any]],
     out_dir: str,
-    filepaths: List[str],
+    filepaths: list[str],
     get_filename: Callable[[int], str],
 ):
     for out, mask, write_info in zip(chip_data, chip_mask, write_info_list):

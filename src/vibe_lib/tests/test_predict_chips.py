@@ -10,7 +10,6 @@ import pytest
 import rasterio
 from rasterio.windows import Window
 from shapely import geometry as shpg
-
 from vibe_core.data import AssetVibe, Raster
 from vibe_lib.spaceeye import chip
 

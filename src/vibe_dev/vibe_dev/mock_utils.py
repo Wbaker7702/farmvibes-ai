@@ -1,7 +1,6 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Dict
 
 from pydantic import BaseModel
 
@@ -12,7 +11,7 @@ class Request(BaseModel):
     text: str
     """Represents the response of the request."""
 
-    def raise_for_status(self) -> Dict[str, int]:
+    def raise_for_status(self) -> dict[str, int]:
         """Mock raise_for_status method.
 
         return: A dictionary with a success code.

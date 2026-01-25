@@ -9,10 +9,10 @@ from typing import Any
 import hydra
 from hydra.core.config_store import ConfigStore
 from hydra_zen import instantiate, make_config
+from vibe_common.secret_provider import DaprSecretProviderConfig
 
 from vibe_agent.agent_config import DebugConfig, aks_cosmos_config, local_storage
 from vibe_agent.ops import OperationFactoryConfig
-from vibe_common.secret_provider import DaprSecretProviderConfig
 
 from .worker import WorkerConfig
 

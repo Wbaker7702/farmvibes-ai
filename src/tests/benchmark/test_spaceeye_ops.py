@@ -3,10 +3,9 @@
 
 import os
 import time
-from typing import List, cast
+from typing import cast
 
 import pytest
-
 from vibe_core.data import BaseVibeDict, DataVibe
 from vibe_core.testing.comparison import assert_all_close
 from vibe_dev.testing.op_tester import OpTester, ReferenceRetriever
@@ -56,7 +55,7 @@ def test_data(request: pytest.FixtureRequest, reference_retriever: ReferenceRetr
 
 
 @pytest.mark.parametrize("op_tester,test_data", [(t, t) for t in TEST_OPS], indirect=True)
-def test_op_outputs(op_tester: OpTester, test_data: List[List[BaseVibeDict]]):
+def test_op_outputs(op_tester: OpTester, test_data: list[list[BaseVibeDict]]):
     for input_data, expected_output in test_data:
         start = time.time()
         op_output = op_tester.run(**input_data)
@@ -65,7 +64,7 @@ def test_op_outputs(op_tester: OpTester, test_data: List[List[BaseVibeDict]]):
             expected = expected_output[name]
             if isinstance(expected, list):
                 sort_expected = sorted(expected, key=lambda x: x.time_range[0])
-                sort_out = sorted(cast(List[DataVibe], out), key=lambda x: x.time_range[0])
+                sort_out = sorted(cast(list[DataVibe], out), key=lambda x: x.time_range[0])
                 for o1, o2 in zip(sort_expected, sort_out):
                     assert_all_close(o1, o2)
             else:

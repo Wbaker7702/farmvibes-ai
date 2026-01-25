@@ -8,7 +8,6 @@ import numpy as np
 import pytest
 import xarray as xr
 from shapely import geometry as shpg
-
 from vibe_core.data import Raster
 from vibe_lib.raster import save_raster_to_asset
 from vibe_lib.spaceeye.chip import ChipDataset

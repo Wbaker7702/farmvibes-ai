@@ -6,7 +6,6 @@ from pathlib import Path
 
 import pytest
 from azure.storage.blob import ContainerClient
-
 from vibe_agent.storage.file_upload import upload_to_blob
 from vibe_core.uri import is_local, local_uri_to_path, uri_to_filename
 

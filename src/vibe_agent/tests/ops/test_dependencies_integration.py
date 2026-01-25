@@ -2,7 +2,6 @@
 # Licensed under the MIT License.
 
 import pytest
-
 from vibe_agent.ops import EntryPointDict, OperationDependencyResolver, OperationSpec
 from vibe_core.data import DataVibe, TypeDictVibe
 from vibe_core.datamodel import TaskDescription

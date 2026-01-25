@@ -10,11 +10,7 @@ from datetime import datetime
 from enum import auto
 from typing import (
     Any,
-    Dict,
     Final,
-    List,
-    Optional,
-    Tuple,
     Union,
     _type_repr,  # type: ignore
     cast,
@@ -36,7 +32,6 @@ from hydra_zen import instantiate
 from opentelemetry import trace
 from starlette.middleware.cors import CORSMiddleware
 from strenum import StrEnum
-
 from vibe_common.constants import (
     ALLOWED_ORIGINS,
     CONTROL_STATUS_PUBSUB,
@@ -78,7 +73,7 @@ from .workflow.input_handler import (
 from .workflow.parameter import ParameterResolver
 from .workflow.workflow import Workflow
 
-RUN_CONFIG_SUBMISSION_EXAMPLE: Final[Dict[str, Any]] = {
+RUN_CONFIG_SUBMISSION_EXAMPLE: Final[dict[str, Any]] = {
     "name": "example workflow run for sample region",
     "workflow": "helloworld",
     "parameters": {},
@@ -109,9 +104,9 @@ RUN_CONFIG_SUBMISSION_EXAMPLE: Final[Dict[str, Any]] = {
     },
 }
 MOUNT_DIR: Final[str] = "/mnt"
-RunList = Union[List[str], List[Dict[str, Any]], JSONResponse]
-WorkflowList = Union[List[str], Dict[str, Any], JSONResponse]
-CreateRunResponse = Union[Dict[str, Union[UUID, str]], JSONResponse]
+RunList = Union[list[str], list[dict[str, Any]], JSONResponse]
+WorkflowList = Union[list[str], dict[str, Any], JSONResponse]
+CreateRunResponse = Union[dict[str, UUID | str], JSONResponse]
 
 
 class WorkflowReturnFormat(StrEnum):
@@ -130,7 +125,7 @@ class TerravibesProvider:
         self.href_handler = href_handler
 
     @add_trace
-    def summarize_runs(self, runs: List[RunConfig], fields: List[str] = SUMMARY_DEFAULT_FIELDS):
+    def summarize_runs(self, runs: list[RunConfig], fields: list[str] = SUMMARY_DEFAULT_FIELDS):
         """Summarizes a list of runs given a list of fields.
 
         Supports accessing members deeper in the object by using dots to separate levels.
@@ -161,11 +156,11 @@ class TerravibesProvider:
     def system_metrics(self) -> MetricsDict:
         """Returns a dict of system metrics."""
 
-        load_avg: Tuple[float, float, float] = psutil.getloadavg()
+        load_avg: tuple[float, float, float] = psutil.getloadavg()
         cpu_usage: float = psutil.cpu_percent()
         mem = psutil.virtual_memory()
 
-        df: Optional[int]
+        df: int | None
         if isinstance(self.href_handler, BlobHrefHandler):
             df = None
         else:
@@ -186,7 +181,7 @@ class TerravibesProvider:
     @add_trace
     async def list_workflows(
         self,
-        workflow: Optional[str] = None,
+        workflow: str | None = None,
         return_format: str = WorkflowReturnFormat.description,
     ) -> WorkflowList:
         if not workflow:
@@ -231,21 +226,21 @@ class TerravibesProvider:
     @add_trace
     async def list_runs(
         self,
-        ids: Optional[List[UUID]],
-        page: Optional[int],
-        items: Optional[int],
-        fields: Optional[List[str]],
+        ids: list[UUID] | None,
+        page: int | None,
+        items: int | None,
+        fields: list[str] | None,
     ) -> RunList:
         def paginate(
-            things: List[Any], page: Optional[int] = 0, items: Optional[int] = 0
-        ) -> List[Any]:
+            things: list[Any], page: int | None = 0, items: int | None = 0
+        ) -> list[Any]:
             if items is None or items <= 0:
                 return things
             if page is None or page <= 0:
                 page = 0
             return things[items * page : items * (page + 1)]
 
-        ret: Union[List[str], List[Dict[str, Any]]] = []
+        ret: list[str] | list[dict[str, Any]] = []
         try:
             if ids is None:
                 all_ids = await self.list_runs_from_store()
@@ -254,7 +249,7 @@ class TerravibesProvider:
 
                 ret = self.summarize_runs(await self.get_bulk_runs_by_id(all_ids), fields)
             else:
-                ids = cast(List[Any], ids)
+                ids = cast(list[Any], ids)
                 if not all([isinstance(i, UUID) for i in ids]):
                     return JSONResponse(
                         status_code=status.HTTP_400_BAD_REQUEST,
@@ -374,7 +369,7 @@ class TerravibesProvider:
             validate_workflow_input(user_input, inputs_spec)
             patch_workflow_sources(user_input, workflow)
 
-            run_ids: List[str] = await self.list_runs_from_store()
+            run_ids: list[str] = await self.list_runs_from_store()
             new_id, new_run = self.create_new_run(runConfig, run_ids)
             add_span_attributes({"run_id": new_id})
 
@@ -443,7 +438,7 @@ class TerravibesProvider:
         )
         return await self.create_run(run_config)
 
-    def create_new_run(self, workflow: RunConfigInput, run_ids: List[str]):
+    def create_new_run(self, workflow: RunConfigInput, run_ids: list[str]):
         new_id = str(uuid4())
 
         workflow_data = {k: v for k, v in asdict(workflow).items() if k != "user_input"}
@@ -464,7 +459,7 @@ class TerravibesProvider:
         return new_id, new_run
 
     @add_trace
-    async def update_run_state(self, run_ids: List[str], new_run: RunConfig):
+    async def update_run_state(self, run_ids: list[str], new_run: RunConfig):
         await self.state_store.transaction(
             [
                 cast(
@@ -487,7 +482,7 @@ class TerravibesProvider:
         )
 
     @add_trace
-    async def list_runs_from_store(self) -> List[str]:
+    async def list_runs_from_store(self) -> list[str]:
         try:
             return await self.state_store.retrieve(RUNS_KEY)
         except KeyError:
@@ -495,7 +490,7 @@ class TerravibesProvider:
             return []
 
     @add_trace
-    async def get_bulk_runs_by_id(self, run_ids: Union[List[str], List[UUID]]) -> List[RunConfig]:
+    async def get_bulk_runs_by_id(self, run_ids: list[str] | list[UUID]) -> list[RunConfig]:
         run_data = await self.state_store.retrieve_bulk([str(id) for id in run_ids])
         run_id_to_data = {r["id"]: r for r in run_data}
         run_task_ids = [(r["id"], task) for r in run_data for task in r.get("tasks", [])]
@@ -504,7 +499,7 @@ class TerravibesProvider:
             run_id, task_name = run_task_id
             run_datum = run_id_to_data[run_id]
             run_datum["task_details"][task_name] = task_datum
-        runs = [RunConfig(**cast(Dict[str, Any], data)) for data in run_data]
+        runs = [RunConfig(**cast(dict[str, Any], data)) for data in run_data]
         return runs
 
     def submit_work(self, new_run: RunConfig):
@@ -537,7 +532,7 @@ class TerravibesAPI(FastAPI):
     def __init__(
         self,
         href_handler: HrefHandler,
-        allowed_origins: List[str] = ALLOWED_ORIGINS,
+        allowed_origins: list[str] = ALLOWED_ORIGINS,
         host: str = "127.0.0.1",
         port: int = 8000,
         reload: bool = False,
@@ -661,15 +656,15 @@ class TerravibesAPI(FastAPI):
         @self.get("/runs", tags=["runs"], response_model=None)
         @version(0)
         async def terravibes_list_runs(
-            ids: Optional[List[UUID]] = Query(
+            ids: list[UUID] | None = Query(
                 None,
                 description=(
                     "The list of run IDs to retrieve. If not provided, all runs are returned."
                 ),
             ),
-            page: Optional[int] = Query(0, description="The page number to retrieve."),
-            items: Optional[int] = Query(0, description="The number of items per page."),
-            fields: Optional[List[str]] = Query(
+            page: int | None = Query(0, description="The page number to retrieve."),
+            items: int | None = Query(0, description="The number of items per page."),
+            fields: list[str] | None = Query(
                 None,
                 description=(
                     "Fields to return alongside each run id. "

@@ -5,7 +5,6 @@ from dataclasses import asdict
 
 import pytest
 import yaml
-
 from vibe_dev.testing.fake_workflows_fixtures import get_fake_workflow_path
 from vibe_server.workflow.spec_parser import WorkflowParser
 

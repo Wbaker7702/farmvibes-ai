@@ -3,7 +3,7 @@
 
 import asyncio
 import logging
-from typing import List, Optional, Set, cast
+from typing import cast
 
 from aiorwlock import RWLock
 from cloudevents.sdk.event import v1
@@ -11,12 +11,6 @@ from dapr.conf import settings
 from fastapi import Request
 from hydra_zen import builds
 from opentelemetry import trace
-
-from vibe_agent.cache_metadata_store import (
-    CacheMetadataStoreProtocol,
-    CacheMetadataStoreProtocolConfig,
-)
-from vibe_agent.storage.storage import Storage, StorageConfig
 from vibe_common.constants import (
     CONTROL_STATUS_PUBSUB,
     STATUS_PUBSUB_TOPIC,
@@ -40,6 +34,12 @@ from vibe_core.data.core_types import OpIOType
 from vibe_core.datamodel import RunConfig, RunStatus
 from vibe_core.logconfig import LOG_BACKUP_COUNT, MAX_LOG_FILE_BYTES, configure_logging
 from vibe_core.utils import ensure_list
+
+from vibe_agent.cache_metadata_store import (
+    CacheMetadataStoreProtocol,
+    CacheMetadataStoreProtocolConfig,
+)
+from vibe_agent.storage.storage import Storage, StorageConfig
 
 
 class DataOpsManager:
@@ -75,10 +75,10 @@ class DataOpsManager:
         status_topic: str = STATUS_PUBSUB_TOPIC,
         delete_workflow_topic: str = WORKFLOW_REQUEST_PUBSUB_TOPIC,
         port: int = settings.HTTP_APP_PORT,
-        logdir: Optional[str] = None,
+        logdir: str | None = None,
         max_log_file_bytes: int = MAX_LOG_FILE_BYTES,
         log_backup_count: int = LOG_BACKUP_COUNT,
-        loglevel: Optional[str] = None,
+        loglevel: str | None = None,
         otel_service_name: str = "",
     ):
         self.app = App()
@@ -160,7 +160,7 @@ class DataOpsManager:
 
         @add_trace
         async def failure_callback(
-            event: v1.Event, e: Exception, traceback: List[str]
+            event: v1.Event, e: Exception, traceback: list[str]
         ) -> TopicEventResponse:
             run_id = str(run_id_from_traceparent(event.id))
             logging.error(f"Failed to add references for run id {run_id}: {e}")
@@ -187,7 +187,7 @@ class DataOpsManager:
             return TopicEventResponseStatus.success
 
         async def failure_callback(
-            event: v1.Event, e: Exception, traceback: List[str]
+            event: v1.Event, e: Exception, traceback: list[str]
         ) -> TopicEventResponse:
             run_id = str(run_id_from_traceparent(event.id))
             logging.error(f"Failed to delete run id {run_id}: {e}")
@@ -195,7 +195,7 @@ class DataOpsManager:
 
         return await accept_or_fail_event_async(event, success_callback, failure_callback)
 
-    def get_asset_ids(self, output: OpIOType) -> Set[str]:
+    def get_asset_ids(self, output: OpIOType) -> set[str]:
         """
         Given op output as a OpIOTypes, returns the set of asset ids that are referenced in the
         output.
@@ -205,7 +205,7 @@ class DataOpsManager:
         :return: The set of asset ids referenced in the output
         """
         # TODO: this should probably be moved into vibe_core.utils
-        asset_ids: Set[str] = set()
+        asset_ids: set[str] = set()
         for output_item in output.values():
             output_item_list = ensure_list(output_item)
             for i in output_item_list:

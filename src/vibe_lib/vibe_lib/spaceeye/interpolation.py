@@ -1,7 +1,6 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Dict
 
 import torch
 import torch.nn as nn
@@ -80,7 +79,7 @@ class DampedInterpolation(nn.Module):
             torch.eye(self.time_window) + damping_factor * (d.T @ d)
         )
 
-    def forward(self, inputs: Dict[str, torch.Tensor]) -> torch.Tensor:
+    def forward(self, inputs: dict[str, torch.Tensor]) -> torch.Tensor:
         s2, m = inputs["S2"], inputs["cloud_label"] == 1
         x = s2.clone()
         m = m.to(x)

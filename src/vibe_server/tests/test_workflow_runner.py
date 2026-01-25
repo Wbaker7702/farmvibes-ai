@@ -1,11 +1,10 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, List
+from typing import Any
 from uuid import UUID, uuid4
 
 import pytest
-
 from vibe_common.messaging import OpIOType
 from vibe_core.data.utils import StacConverter, is_container_type, serialize_stac
 from vibe_dev.testing.fake_workflows_fixtures import (  # noqa
@@ -20,7 +19,7 @@ from vibe_server.workflow.workflow import GraphNodeType, Workflow
 
 
 class MockWorkflowRunner(WorkflowRunner):
-    def __init__(self, fail_list: List[str], *args: Any, **kwargs: Any):
+    def __init__(self, fail_list: list[str], *args: Any, **kwargs: Any):
         self.fail_list = fail_list
         super().__init__(*args, **kwargs)
 

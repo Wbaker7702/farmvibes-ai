@@ -1,12 +1,12 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, List
+from typing import Any
 
 from vibe_core.data import DataVibe
 
 
-def callback(user_data: List[DataVibe]):
+def callback(user_data: list[DataVibe]):
     return {"processed_data": DataVibe.clone_from(user_data[0], id=user_data[0].id, assets=[])}
 
 

@@ -5,21 +5,15 @@ import json
 import logging
 import sys
 import traceback
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict
 from datetime import datetime
 from enum import auto
 from random import getrandbits
 from typing import (
     Any,
-    Awaitable,
-    Callable,
-    Dict,
     Final,
-    List,
     Literal,
-    Optional,
-    Set,
-    Type,
     Union,
     cast,
     get_args,
@@ -37,12 +31,12 @@ from fastapi_utils.enums import StrEnum
 from pydantic import BaseModel as PyBaseModel
 from pydantic import Field, ValidationError, validator
 from pystac.item import Item
-
-import vibe_common.telemetry as telemetry
 from vibe_core.data.core_types import OpIOType
 from vibe_core.data.utils import get_base_type, is_container_type, serialize_stac
 from vibe_core.datamodel import decode, encode
 from vibe_core.utils import get_input_ids
+
+import vibe_common.telemetry as telemetry
 
 from .constants import (
     CACHE_PUBSUB_TOPIC,
@@ -106,7 +100,7 @@ class MessageHeader(BaseModel):
     created_at: datetime = Field(default_factory=datetime.now)
 
     @validator("id", always=True)
-    def set_id(cls, value: str, values: Dict[str, Any]):
+    def set_id(cls, value: str, values: dict[str, Any]):
         return value or gen_traceparent(values["run_id"])
 
 
@@ -152,13 +146,13 @@ class ErrorContent(BaseModel):
     status: OpStatusType
     ename: str
     evalue: str
-    traceback: List[str]
+    traceback: list[str]
 
 
 class WorkflowExecutionContent(BaseModel):
     input: OpIOType
-    workflow: Dict[str, Any]
-    parameters: Optional[Dict[str, Any]]
+    workflow: dict[str, Any]
+    parameters: dict[str, Any] | None
 
     def __str__(self):
         return (
@@ -178,7 +172,7 @@ class WorkflowDeletionContent(BaseModel):
 class BaseMessage(BaseModel):
     header: MessageHeader
     content: MessageContent
-    _supported_channels: Set[str]
+    _supported_channels: set[str]
 
     class Config:
         # VibeType is not JSON serializable, so we need to convert
@@ -209,7 +203,7 @@ class BaseMessage(BaseModel):
         self.header.current_trace_parent = telemetry.get_current_trace_parent()
 
     @validator("content")
-    def validate_content(cls, value: MessageContent, values: Dict[str, MessageHeader]):
+    def validate_content(cls, value: MessageContent, values: dict[str, MessageHeader]):
         type: MessageType = values["header"].type
         if not isinstance(value, MESSAGE_TYPE_TO_CONTENT_TYPE[type]):
             raise ValueError(
@@ -221,7 +215,7 @@ class BaseMessage(BaseModel):
             raise ValueError("Operation execution content requires an operation_spec")
         return value
 
-    def to_cloud_event(self, source: str) -> Dict[str, Any]:
+    def to_cloud_event(self, source: str) -> dict[str, Any]:
         """Converts this message to a CloudEvents 1.0 dict representation.
 
         Params:
@@ -249,47 +243,47 @@ class BaseMessage(BaseModel):
 
 
 class CacheInfoExecuteRequestMessage(BaseMessage):
-    _supported_channels: Set[str] = {CONTROL_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {CONTROL_PUBSUB_TOPIC}
     content: ExecuteRequestContent
 
 
 class ExecuteRequestMessage(BaseMessage):
-    _supported_channels: Set[str] = {CACHE_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {CACHE_PUBSUB_TOPIC}
     content: ExecuteRequestContent
 
 
 class ExecuteReplyMessage(BaseMessage):
-    _supported_channels: Set[str] = {STATUS_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {STATUS_PUBSUB_TOPIC}
     content: ExecuteReplyContent
 
 
 class EvictedReplyMessage(BaseMessage):
-    _supported_channels: Set[str] = {STATUS_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {STATUS_PUBSUB_TOPIC}
     content: EvictedReplyContent
 
 
 class ErrorMessage(BaseMessage):
-    _supported_channels: Set[str] = {STATUS_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {STATUS_PUBSUB_TOPIC}
     content: ErrorContent
 
 
 class WorkflowDeletionMessage(BaseMessage):
-    _supported_channels: Set[str] = {WORKFLOW_REQUEST_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {WORKFLOW_REQUEST_PUBSUB_TOPIC}
     content: WorkflowDeletionContent
 
 
 class WorkflowExecutionMessage(BaseMessage):
-    _supported_channels: Set[str] = {WORKFLOW_REQUEST_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {WORKFLOW_REQUEST_PUBSUB_TOPIC}
     content: WorkflowExecutionContent
 
 
 class WorkflowCancellationMessage(BaseMessage):
-    _supported_channels: Set[str] = {WORKFLOW_REQUEST_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {WORKFLOW_REQUEST_PUBSUB_TOPIC}
     content: WorkflowCancellationContent
 
 
 class AckMessage(BaseMessage):
-    _supported_channels: Set[str] = {STATUS_PUBSUB_TOPIC}
+    _supported_channels: set[str] = {STATUS_PUBSUB_TOPIC}
     content: AckContent
 
 
@@ -338,8 +332,8 @@ class WorkMessageBuilder:
     @staticmethod
     def build_workflow_request(
         run_id: UUID,
-        workflow: Dict[str, Any],
-        parameters: Optional[Dict[str, Any]],
+        workflow: dict[str, Any],
+        parameters: dict[str, Any] | None,
         input: OpIOType,
     ) -> WorkMessage:
         header = MessageHeader(type=MessageType.workflow_execution_request, run_id=run_id)
@@ -370,7 +364,7 @@ class WorkMessageBuilder:
         return ExecuteReplyMessage(header=header, content=content)
 
     @staticmethod
-    def build_error(traceparent: str, ename: str, evalue: str, traceback: List[str]) -> WorkMessage:
+    def build_error(traceparent: str, ename: str, evalue: str, traceback: list[str]) -> WorkMessage:
         run_id = run_id_from_traceparent(traceparent)
         header = MessageHeader(type=MessageType.error, run_id=run_id, parent_id=traceparent)
         content = ErrorContent(
@@ -393,7 +387,7 @@ class WorkMessageBuilder:
         return AckMessage(header=header, content=content)
 
 
-MESSAGE_TYPE_TO_CONTENT_TYPE: Dict[MessageType, Type[MessageContent]] = {
+MESSAGE_TYPE_TO_CONTENT_TYPE: dict[MessageType, type[MessageContent]] = {
     MessageType.ack: AckContent,
     MessageType.cache_info_execute_request: CacheInfoExecuteRequestContent,
     MessageType.error: ErrorContent,
@@ -407,7 +401,7 @@ MESSAGE_TYPE_TO_CONTENT_TYPE: Dict[MessageType, Type[MessageContent]] = {
 
 
 def build_work_message(
-    header: MessageHeader, content: MessageContent, traceparent: Optional[str] = None
+    header: MessageHeader, content: MessageContent, traceparent: str | None = None
 ) -> WorkMessage:
     error = None
     for cls in get_args(WorkMessage):
@@ -422,7 +416,7 @@ def build_work_message(
     raise error
 
 
-def extract_event_data(event: v1.Event) -> Dict[str, Any]:
+def extract_event_data(event: v1.Event) -> dict[str, Any]:
     logger = logging.getLogger(f"{__name__}.extract_event_data")
     if not isinstance(event.data, (bytes, str)):
         logger.error("Received data is not a byte stream nor a string.")
@@ -534,7 +528,7 @@ async def send_async(message: WorkMessage, source: str, pubsubname: str, topic: 
         raise
 
 
-def operation_spec_serializer(spec: OperationSpec) -> Dict[str, Any]:
+def operation_spec_serializer(spec: OperationSpec) -> dict[str, Any]:
     opdict = asdict(spec)
     for field in "inputs_spec output_spec".split():
         if field not in opdict:
@@ -572,7 +566,7 @@ def run_id_from_traceparent(traceparent: str) -> UUID:
 def accept_or_fail_event(
     event: v1.Event,
     success_callback: Callable[[WorkMessage], HttpTopicEventResponse],
-    failure_callback: Callable[[v1.Event, Exception, List[str]], HttpTopicEventResponse],
+    failure_callback: Callable[[v1.Event, Exception, list[str]], HttpTopicEventResponse],
 ) -> HttpTopicEventResponse: ...
 
 
@@ -580,15 +574,15 @@ def accept_or_fail_event(
 def accept_or_fail_event(
     event: v1.Event,
     success_callback: Callable[[WorkMessage], TopicEventResponse],
-    failure_callback: Callable[[v1.Event, Exception, List[str]], TopicEventResponse],
+    failure_callback: Callable[[v1.Event, Exception, list[str]], TopicEventResponse],
 ) -> TopicEventResponse: ...
 
 
 def accept_or_fail_event(
     event: v1.Event,
-    success_callback: Callable[[WorkMessage], Union[HttpTopicEventResponse, TopicEventResponse]],
+    success_callback: Callable[[WorkMessage], HttpTopicEventResponse | TopicEventResponse],
     failure_callback: Callable[
-        [v1.Event, Exception, List[str]], Union[HttpTopicEventResponse, TopicEventResponse]
+        [v1.Event, Exception, list[str]], HttpTopicEventResponse | TopicEventResponse
     ],
 ):
     logger = logging.getLogger(f"{__name__}.accept_or_fail_event")
@@ -612,7 +606,7 @@ def accept_or_fail_event(
 async def accept_or_fail_event_async(
     event: v1.Event,
     success_callback: Callable[[WorkMessage], Awaitable[HttpTopicEventResponse]],
-    failure_callback: Callable[[v1.Event, Exception, List[str]], Awaitable[HttpTopicEventResponse]],
+    failure_callback: Callable[[v1.Event, Exception, list[str]], Awaitable[HttpTopicEventResponse]],
 ) -> HttpTopicEventResponse: ...
 
 
@@ -620,18 +614,18 @@ async def accept_or_fail_event_async(
 async def accept_or_fail_event_async(
     event: v1.Event,
     success_callback: Callable[[WorkMessage], Awaitable[TopicEventResponse]],
-    failure_callback: Callable[[v1.Event, Exception, List[str]], Awaitable[TopicEventResponse]],
+    failure_callback: Callable[[v1.Event, Exception, list[str]], Awaitable[TopicEventResponse]],
 ) -> TopicEventResponse: ...
 
 
 async def accept_or_fail_event_async(
     event: v1.Event,
     success_callback: Callable[
-        [WorkMessage], Awaitable[Union[HttpTopicEventResponse, TopicEventResponse]]
+        [WorkMessage], Awaitable[HttpTopicEventResponse | TopicEventResponse]
     ],
     failure_callback: Callable[
-        [v1.Event, Exception, List[str]],
-        Awaitable[Union[HttpTopicEventResponse, TopicEventResponse]],
+        [v1.Event, Exception, list[str]],
+        Awaitable[HttpTopicEventResponse | TopicEventResponse],
     ],
 ):
     logger = logging.getLogger(f"{__name__}.accept_or_fail_event_async")

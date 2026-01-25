@@ -3,8 +3,9 @@
 
 import inspect
 import logging
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Dict
+from typing import Any
 
 from opentelemetry import trace
 from opentelemetry.context import attach
@@ -48,7 +49,7 @@ def get_current_trace_parent() -> str:
     return TRACEPARENT_STRING.format(trace_id=trace_id, parent_id=span_id, trace_flags=trace_flags)
 
 
-def add_span_attributes(attributes: Dict[str, Any]):
+def add_span_attributes(attributes: dict[str, Any]):
     current_span = trace.get_current_span()
     for k, v in attributes.items():
         current_span.set_attribute(k, v)

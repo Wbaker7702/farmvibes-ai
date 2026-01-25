@@ -4,7 +4,7 @@
 import os
 import pickle
 from datetime import datetime, timedelta
-from typing import Any, List, cast
+from typing import Any, cast
 
 import numpy as np
 import onnxruntime
@@ -22,7 +22,7 @@ class InferenceWeather:
         root_path: str,
         data_export_path: str,
         station_name: str,
-        predicts: List[str],
+        predicts: list[str],
         total_models: int = 24,
         feed_interval_minutes: int = 60,
         chunk_size: int = 528,

@@ -13,7 +13,7 @@ def get_workflow_path(name: str, base: str = get_workflow_dir()) -> str:
     return os.path.join(base, name) + ".yaml"
 
 
-def workflow_from_input(input: Union[str, Dict[str, Any]]) -> Workflow:
+def workflow_from_input(input: str | dict[str, Any]) -> Workflow:
     workflow: Workflow
     if isinstance(input, str):
         workflow = Workflow.build(get_workflow_path(input))
@@ -22,14 +22,14 @@ def workflow_from_input(input: Union[str, Dict[str, Any]]) -> Workflow:
     return workflow
 
 
-def list_workflows() -> List[str]:
+def list_workflows() -> list[str]:
     "Returns a list of workflows to be loaded by `load_workflow_by_name`"
 
     workflow_dir = get_workflow_dir()
     if not os.path.exists(workflow_dir):
         return []
 
-    workflows: List[str] = []
+    workflows: list[str] = []
     for dirpath, _, filenames in os.walk(workflow_dir):
         for filename in filenames:
             if filename.endswith(".yaml"):

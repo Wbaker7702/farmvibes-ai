@@ -5,7 +5,6 @@ import os
 from dataclasses import dataclass
 
 import pytest
-
 from vibe_core.data.core_types import BaseVibe
 
 HERE = os.path.dirname(os.path.abspath(__file__))

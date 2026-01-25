@@ -4,11 +4,10 @@
 from collections import Counter
 from dataclasses import asdict
 from datetime import datetime
-from typing import Any, Dict, List, Tuple
+from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
-
 from vibe_core.datamodel import RunDetails, RunStatus
 from vibe_server.orchestrator import WorkflowStateUpdate
 from vibe_server.workflow.runner import WorkflowChange
@@ -16,7 +15,7 @@ from vibe_server.workflow.runner import WorkflowChange
 MOCK_SUBMISSION_TIME = datetime(2020, 1, 2, 3, 4, 5, 6)
 
 
-async def setup_updater(run_config: Dict[str, Any], tasks: List[str]):
+async def setup_updater(run_config: dict[str, Any], tasks: list[str]):
     with patch.object(WorkflowStateUpdate, "_init_cache", autospec=True) as mock_method:
         deets = asdict(RunDetails())
         deets["submission_time"] = MOCK_SUBMISSION_TIME
@@ -36,7 +35,7 @@ async def setup_updater(run_config: Dict[str, Any], tasks: List[str]):
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_workflow_started(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -63,7 +62,7 @@ async def test_workflow_started(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_workflow_finished(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -80,7 +79,7 @@ async def test_workflow_finished(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_task_started(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -103,7 +102,7 @@ async def test_task_started(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_propagate_up(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -224,7 +223,7 @@ async def test_propagate_up(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_workflow_cancel(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -262,7 +261,7 @@ async def test_workflow_cancel(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_no_update_if_done(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -290,7 +289,7 @@ async def test_no_update_if_done(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_workflow_fail(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2"]
@@ -326,7 +325,7 @@ async def test_workflow_fail(
 @patch("vibe_common.statestore.StateStore.store")
 @pytest.mark.anyio
 async def test_subtask_fail(
-    store: Mock, retrieve: Mock, transaction: Mock, run_config: Dict[str, Any]
+    store: Mock, retrieve: Mock, transaction: Mock, run_config: dict[str, Any]
 ):
     retrieve.return_value = run_config
     tasks = ["task1", "task2", "task3", "task4"]
@@ -379,7 +378,7 @@ async def test_subtask_fail(
 
 @patch.object(WorkflowStateUpdate, "commit_cache_for")
 @pytest.mark.anyio
-async def test_workflow_state_update_subtasks(commit: Mock, run_config: Dict[str, Any]):
+async def test_workflow_state_update_subtasks(commit: Mock, run_config: dict[str, Any]):
     op_name = "fake-op"
     updater = await setup_updater(run_config, [op_name])
     await updater(WorkflowChange.TASK_STARTED, task=op_name, num_subtasks=3)
@@ -388,7 +387,7 @@ async def test_workflow_state_update_subtasks(commit: Mock, run_config: Dict[str
     assert all(r["status"] == RunStatus.pending for r in subtasks)
     RunDetails(**subtasks[0])
 
-    def compare(values: Tuple[int, int, int, int]):
+    def compare(values: tuple[int, int, int, int]):
         counts = Counter([r["status"] for r in subtasks])
         return all(
             counts[k] == v

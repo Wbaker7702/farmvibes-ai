@@ -7,7 +7,6 @@ import socket
 import subprocess
 from functools import lru_cache
 from platform import uname
-from typing import Dict, List, Optional
 
 from .logging import log, log_subprocess
 
@@ -22,7 +21,7 @@ def get_subprocess_encoding():
 
 
 def execute_cmd(
-    cmd: List[str],
+    cmd: list[str],
     check_return_code: bool = True,
     check_empty_result: bool = True,
     error_string: str = DEFAULT_ERROR_STRING,
@@ -30,7 +29,7 @@ def execute_cmd(
     censor_command: bool = False,
     censor_output: bool = False,
     subprocess_log_level: str = "info",
-    env_vars: Dict[str, str] = {},
+    env_vars: dict[str, str] = {},
     log_error: bool = False,
 ) -> str:
     command_in_logs = (cmd[:3] + ["******"]) if censor_command else cmd
@@ -43,7 +42,7 @@ def execute_cmd(
         stderr=subprocess.STDOUT,
         env={**os.environ, **env_vars},
     )
-    stdout_capture: List[str] = []
+    stdout_capture: list[str] = []
     with process.stdout:  # type: ignore
         binary = os.path.basename(cmd[0])
         is_running_az = binary.split(".")[0].lower() == "az"
@@ -108,7 +107,7 @@ def is_port_free(port: int) -> bool:
         return s.connect_ex(("localhost", port)) != 0
 
 
-def log_should_be_logged_in(error: Optional[Exception] = None):
+def log_should_be_logged_in(error: Exception | None = None):
     if error:
         log(f"Error: {error}", level="error")
     log(

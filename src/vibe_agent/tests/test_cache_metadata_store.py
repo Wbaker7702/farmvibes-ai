@@ -5,11 +5,10 @@ import asyncio
 import uuid
 from dataclasses import asdict
 from datetime import datetime
-from typing import Any, Dict, Set, Tuple
+from typing import Any
 from unittest.mock import AsyncMock, Mock, call, patch
 
 import pytest
-
 from vibe_agent.cache_metadata_store import RedisCacheMetadataStore
 from vibe_agent.data_ops import DataOpsManager
 from vibe_agent.storage import asset_management
@@ -20,7 +19,7 @@ from vibe_core.datamodel import RunConfig, RunDetails, RunStatus, SpatioTemporal
 
 
 class FakeOpRunResult:
-    def __init__(self, op_name: str, fake_asset_ids: Set[str]):
+    def __init__(self, op_name: str, fake_asset_ids: set[str]):
         self.cache_info = CacheInfo(op_name, "1.0", {}, {})
         self.asset_ids = fake_asset_ids
 
@@ -47,7 +46,7 @@ def op_2_run():
 
 
 @pytest.fixture
-def run_config() -> Dict[str, Any]:
+def run_config() -> dict[str, Any]:
     run_config = asdict(
         RunConfig(
             name="fake",
@@ -123,7 +122,7 @@ class AsyncFakeRedisPipeline:
         return results
 
 
-def get_mocked_data_ops() -> Tuple[DataOpsManager, AsyncFakeRedis, Mock]:
+def get_mocked_data_ops() -> tuple[DataOpsManager, AsyncFakeRedis, Mock]:
     with patch("vibe_agent.cache_metadata_store.retrieve_dapr_secret"):
         redis_client_mock = AsyncFakeRedis()
 
@@ -207,7 +206,7 @@ async def test_store_references_two_wfs_shared_asset(
 
 @patch("vibe_common.statestore.StateStore.retrieve")
 @pytest.mark.anyio
-async def test_delete_invalid_workflow_run(ss_retrieve_mock: Mock, run_config: Dict[str, Any]):
+async def test_delete_invalid_workflow_run(ss_retrieve_mock: Mock, run_config: dict[str, Any]):
     do_manager, _, _ = get_mocked_data_ops()
     invalid_delete_statuses = [
         RunStatus.pending,
@@ -231,7 +230,7 @@ async def test_delete_workflow_run_no_assets(
     ss_store_mock: Mock,
     ss_retrieve_mock: Mock,
     no_asset_op_run: FakeOpRunResult,
-    run_config: Dict[str, Any],
+    run_config: dict[str, Any],
 ):
     do_manager, redis_client_mock, storage_mock = get_mocked_data_ops()
     await do_manager.add_references(
@@ -261,7 +260,7 @@ async def test_delete_workflow_run_simple(
     ss_store_mock: Mock,
     ss_retrieve_mock: Mock,
     op_1_run: FakeOpRunResult,
-    run_config: Dict[str, Any],
+    run_config: dict[str, Any],
 ):
     do_manager, redis_client_mock, storage_mock = get_mocked_data_ops()
     await do_manager.add_references("fake-run", op_1_run.get_op_run_id(), op_1_run.get_output())
@@ -291,7 +290,7 @@ async def test_delete_workflow_run_overlapping_op_and_asset(
     ss_retrieve_mock: Mock,
     op_1_run: FakeOpRunResult,
     op_2_run: FakeOpRunResult,
-    run_config: Dict[str, Any],
+    run_config: dict[str, Any],
 ):
     do_manager, redis_client_mock, storage_mock = get_mocked_data_ops()
     await do_manager.add_references("fake-run-1", op_1_run.get_op_run_id(), op_1_run.get_output())

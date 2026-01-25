@@ -6,7 +6,6 @@ Methods for computing, normalizing and interpolation illuminance of
 multispectral raster timeseries.
 """
 
-from typing import Tuple
 
 import numpy as np
 from numpy.typing import NDArray
@@ -20,7 +19,7 @@ SPATIAL_AXES = (-2, -1)
 
 def extract_illuminance(
     x: NDArray[np.float32], mask: NDArray[np.float32]
-) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     numerator = (x * mask).sum(axis=SPATIAL_AXES, keepdims=True)
     denominator = mask.sum(axis=SPATIAL_AXES, keepdims=True)
     illuminance = numerator / (denominator + EPS)
@@ -30,7 +29,7 @@ def extract_illuminance(
 
 def extract_illuminance_simple(
     x: NDArray[np.float32], mask: NDArray[np.float32]
-) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     illuminance = masked_average_illuminance(x, mask)
     illuminance_mask = (mask.mean(axis=SPATIAL_AXES, keepdims=True) > MIN_CLEAR_RATIO).astype(
         np.float32
@@ -54,7 +53,7 @@ def masked_average_illuminance(
 
 def extract_illuminance_relative(
     x: NDArray[np.float32], mask: NDArray[np.float32]
-) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     illuminance_mask = (mask.mean(axis=SPATIAL_AXES, keepdims=True) > MIN_CLEAR_RATIO).astype(
         np.float32
     )

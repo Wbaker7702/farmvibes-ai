@@ -10,13 +10,12 @@ https://learn.microsoft.com/en-us/bingmaps/articles/bing-maps-tile-system
 
 import logging
 from datetime import datetime
-from typing import Dict, List, Tuple, cast
+from typing import cast
 
 import numpy as np
 import requests
 import shapely.geometry as shpg
 from pystac.item import Item
-
 from vibe_core.data import BBox
 
 MIN_LATITUDE = -85.05112878
@@ -29,7 +28,7 @@ NO_TILE_AVALABILITY_KEY, NO_TILE_AVAILABILITY_VALUE = "X-VE-Tile-Info", "no-tile
 LOGGER = logging.getLogger(__name__)
 
 
-def tile_xy_from_latlon(lat: float, lon: float, zoom_level: int) -> Tuple[int, int]:
+def tile_xy_from_latlon(lat: float, lon: float, zoom_level: int) -> tuple[int, int]:
     """
     Get the tile x-y coordinates given a lat/lon pair and a zoom level.
     """
@@ -57,7 +56,7 @@ def tile_xy_from_latlon(lat: float, lon: float, zoom_level: int) -> Tuple[int, i
     return tile_x, tile_y
 
 
-def latlon_from_tile_xy(tile_x: int, tile_y: int, zoom_level: int) -> Tuple[float, float]:
+def latlon_from_tile_xy(tile_x: int, tile_y: int, zoom_level: int) -> tuple[float, float]:
     """
     Given a tile x-y coordinates and a zoom level, return the lat/lon pair of the
     tile's upper-left corner.
@@ -82,7 +81,7 @@ def latlon_from_tile_xy(tile_x: int, tile_y: int, zoom_level: int) -> Tuple[floa
     return lat, lon
 
 
-def tiles_from_bbox(bbox: BBox, zoom_level: int) -> List[Tuple[int, int]]:
+def tiles_from_bbox(bbox: BBox, zoom_level: int) -> list[tuple[int, int]]:
     """
     Get a list of tile x-y coordinates for all tiles covering the given bounding box
     for a given zoom level.
@@ -149,7 +148,7 @@ def tile_is_available(url: str) -> bool:
     with requests.get(url, stream=True) as r:
         try:
             r.raise_for_status()
-            headers = cast(Dict[str, str], r.headers)
+            headers = cast(dict[str, str], r.headers)
             return (NO_TILE_AVALABILITY_KEY not in headers) or (
                 headers[NO_TILE_AVALABILITY_KEY] != NO_TILE_AVAILABILITY_VALUE
             )
@@ -175,7 +174,7 @@ class BingMapsCollection:
         self.api_key = api_key
         self.tile_download_url, self.subdomains = self.get_download_url_and_subdomains()
 
-    def get_download_url_and_subdomains(self) -> Tuple[str, List[str]]:
+    def get_download_url_and_subdomains(self) -> tuple[str, list[str]]:
         """Fetch the download URL and subdomains using BingMaps API."""
         try:
             with requests.get(self.METADATA_URL.format(BING_MAPS_API_KEY=self.api_key)) as r:
@@ -187,7 +186,7 @@ class BingMapsCollection:
         except (requests.HTTPError, requests.ConnectionError) as e:
             raise ValueError("Error when retrieving Bing Maps metadata.") from e
 
-    def query_tiles(self, roi: BBox, zoom_level: int) -> List[Item]:
+    def query_tiles(self, roi: BBox, zoom_level: int) -> list[Item]:
         """Query the collection for tiles that intersect with the given bounding box."""
         tiles = tiles_from_bbox(roi, zoom_level)
 

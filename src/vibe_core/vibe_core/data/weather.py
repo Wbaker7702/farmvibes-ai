@@ -6,7 +6,7 @@
 import hashlib
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Any, Dict, Tuple, Union
+from typing import Any
 
 from shapely import wkt
 from shapely.geometry import shape
@@ -17,9 +17,9 @@ from .rasters import Raster
 
 def gen_forecast_time_hash_id(
     name: str,
-    geometry: Dict[str, Any],
-    publish_time: Union[str, datetime],
-    time_range: Tuple[datetime, datetime],
+    geometry: dict[str, Any],
+    publish_time: str | datetime,
+    time_range: tuple[datetime, datetime],
 ):
     """Generate a SHA-256 hash ID for a forecast time, based on the input parameters.
 
@@ -67,5 +67,5 @@ class WeatherVibe(DataVibe):
 class Grib(Raster):
     """Represent a Grib file."""
 
-    meta: Dict[str, str] = field(default_factory=dict)
+    meta: dict[str, str] = field(default_factory=dict)
     """Metadata as key-value pair. For example, lead-time."""

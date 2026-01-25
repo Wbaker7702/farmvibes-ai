@@ -4,7 +4,7 @@
 from enum import auto
 from functools import reduce
 from operator import add
-from typing import Any, Dict, List, cast
+from typing import Any, cast
 
 import geopandas as gpd
 import numpy as np
@@ -24,7 +24,7 @@ class SimplifyBy(StrEnum):
     none = auto()
 
 
-def geojson_to_wkt(json: Dict[str, Any]) -> List[str]:
+def geojson_to_wkt(json: dict[str, Any]) -> list[str]:
     "Recursively extracts WKTs from geojson features"
 
     if "type" not in json:

@@ -2,15 +2,13 @@
 # Licensed under the MIT License.
 
 import random
-from typing import Dict, List
 
 import pytest
-
 from vibe_server.workflow.graph import Graph
 
 
 class SomeGraph(Graph[int, int]):
-    def __init__(self, data: Dict[int, List[int]]):
+    def __init__(self, data: dict[int, list[int]]):
         super().__init__()
 
         for k in data:
@@ -66,18 +64,18 @@ def a_simple_graph() -> SomeGraph:
     #
     return SomeGraph(
         {
-            int.from_bytes("🌎".encode("utf-8"), "little"): [
-                int.from_bytes("🎶".encode("utf-8"), "little")
+            int.from_bytes("🌎".encode(), "little"): [
+                int.from_bytes("🎶".encode(), "little")
             ],
-            int.from_bytes("🎶".encode("utf-8"), "little"): [
-                int.from_bytes("🔙".encode("utf-8"), "little"),
-                int.from_bytes("🔚".encode("utf-8"), "little"),
+            int.from_bytes("🎶".encode(), "little"): [
+                int.from_bytes("🔙".encode(), "little"),
+                int.from_bytes("🔚".encode(), "little"),
             ],
-            int.from_bytes("🔙".encode("utf-8"), "little"): [
-                int.from_bytes("✅".encode("utf-8"), "little")
+            int.from_bytes("🔙".encode(), "little"): [
+                int.from_bytes("✅".encode(), "little")
             ],
-            int.from_bytes("🔚".encode("utf-8"), "little"): [
-                int.from_bytes("✅".encode("utf-8"), "little")
+            int.from_bytes("🔚".encode(), "little"): [
+                int.from_bytes("✅".encode(), "little")
             ],
         }
     )
@@ -116,15 +114,15 @@ def test_topological_sort_on_a_normal_graph(a_normal_graph: SomeGraph):
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_topological_sort_on_a_simple_graph(a_simple_graph: SomeGraph):
     sort = list(a_simple_graph.topological_sort())
-    assert sort[0] == [int.from_bytes("🌎".encode("utf-8"), "little")]
-    assert sort[1] == [int.from_bytes("🎶".encode("utf-8"), "little")]
+    assert sort[0] == [int.from_bytes("🌎".encode(), "little")]
+    assert sort[1] == [int.from_bytes("🎶".encode(), "little")]
     assert set(sort[2]) == set(
         [
-            int.from_bytes("🔙".encode("utf-8"), "little"),
-            int.from_bytes("🔚".encode("utf-8"), "little"),
+            int.from_bytes("🔙".encode(), "little"),
+            int.from_bytes("🔚".encode(), "little"),
         ]
     )
-    assert sort[3] == [int.from_bytes("✅".encode("utf-8"), "little")]
+    assert sort[3] == [int.from_bytes("✅".encode(), "little")]
 
 
 def test_topological_sort_on_random_graphs():

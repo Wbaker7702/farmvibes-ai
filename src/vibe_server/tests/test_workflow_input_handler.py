@@ -4,12 +4,11 @@
 import copy
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, Dict, List, cast
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
 from shapely import geometry as shpg
-
 from vibe_common.input_handlers import gen_stac_item_from_bounds
 from vibe_core.data.core_types import BaseVibe, DataVibe, OpIOType
 from vibe_core.data.rasters import CategoricalRaster, Raster
@@ -42,27 +41,27 @@ def test_build_workflow_args_spatiotemporal_input():
         build_args_for_workflow(user_input, ["1", "2"])
 
 
-def test_build_workflow_args_single_source(dummy_input: Dict[str, Any]):
+def test_build_workflow_args_single_source(dummy_input: dict[str, Any]):
     args = build_args_for_workflow(dummy_input, ["one_input"])
     assert args == {"one_input": dummy_input}
     args = build_args_for_workflow({"one_input": dummy_input}, ["one_input"])
     assert args == {"one_input": dummy_input}
 
 
-def test_build_workflow_args_multi_source(dummy_input: Dict[str, Any]):
+def test_build_workflow_args_multi_source(dummy_input: dict[str, Any]):
     inputs = ["1", "2"]
     matching_input = {k: dummy_input for k in inputs}
     args = build_args_for_workflow(matching_input, inputs)
     assert args == matching_input
 
 
-def test_build_workflow_args_missing_key_fails(dummy_input: Dict[str, Any]):
+def test_build_workflow_args_missing_key_fails(dummy_input: dict[str, Any]):
     inputs = ["1", "2"]
     with pytest.raises(ValueError):
         build_args_for_workflow(dummy_input, inputs)
 
 
-def test_build_workflow_args_wrong_key_fails(dummy_input: Dict[str, Any]):
+def test_build_workflow_args_wrong_key_fails(dummy_input: dict[str, Any]):
     inputs = ["1", "2"]
     bad_input = {k: dummy_input for k in ["1", "3"]}
     with pytest.raises(ValueError):
@@ -101,7 +100,7 @@ def test_validate_wf_input_subtype():
 
 
 def test_validate_wf_list_input():
-    inputs_spec: Any = {"input": List[DataVibe]}
+    inputs_spec: Any = {"input": list[DataVibe]}
     converter = StacConverter()
     geom = shpg.box(0, 0, 1, 1)
     now = datetime.now()
@@ -117,7 +116,7 @@ def test_validate_wf_base_input():
     class A(BaseVibe):
         a: int
 
-    inputs_spec: Any = {"input": List[A]}
+    inputs_spec: Any = {"input": list[A]}
     input = serialize_stac(StacConverter().to_stac_item(A(a=1)))
     other_input = copy.deepcopy(input)
     del other_input["properties"]["a"]
@@ -164,7 +163,7 @@ def test_workflow_source_patch(fake_ops_dir: str, fake_workflows_dir: str):
     old_source = workflow.source_mappings["input"][0]
     patch_workflow_sources({"input": []}, workflow)
     # We support list in the input
-    assert workflow.inputs_spec == {"input": List[DataVibe]}
+    assert workflow.inputs_spec == {"input": list[DataVibe]}
     # We add one fan-out node
     assert len(workflow.nodes) == 2
     # We add one edge from fan-out node to actual node
@@ -185,7 +184,7 @@ def test_workflow_source_patch_multiedge(fake_ops_dir: str, fake_workflows_dir: 
     old_sources = [s for s in workflow.source_mappings["input"]]
     patch_workflow_sources({"input": []}, workflow)
     # We support list in the input
-    assert workflow.inputs_spec == {"input": List[Raster]}
+    assert workflow.inputs_spec == {"input": list[Raster]}
     # We add one fan-out node
     assert len(workflow.nodes) == 3
     # We add one edge from fan-out node to each input port in the source (2)
@@ -245,9 +244,9 @@ def test_workflow_multi_source_patch(fake_ops_dir: str, fake_workflows_dir: str)
         patch_workflow_sources({"input1": [], "input2": [], "input3": []}, workflow)
     # We patched the first and last ones, but reverted the second one
     assert workflow.inputs_spec == {
-        "input1": List[DataVibe],
+        "input1": list[DataVibe],
         "input2": DataVibe,
-        "input3": List[Raster],
+        "input3": list[Raster],
     }
     assert len(workflow.nodes) == unpatched_nodes + 2
     # t3 has a source that maps to two ports so it will create two edges

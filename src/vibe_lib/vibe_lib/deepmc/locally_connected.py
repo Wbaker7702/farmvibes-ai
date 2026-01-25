@@ -1,7 +1,6 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Optional, Tuple, Union
 
 import torch
 from torch import nn
@@ -18,10 +17,10 @@ class LocallyConnected1d(nn.Module):
         seq_len: int,
         kernel_size: int,
         stride: int = 1,
-        padding: Union[int, Tuple[int, int]] = 0,
+        padding: int | tuple[int, int] = 0,
         bias: bool = True,
-        device: Optional[str] = None,
-        dtype: Optional[_dtype] = None,
+        device: str | None = None,
+        dtype: _dtype | None = None,
     ):
         super().__init__()
         self.in_channels = in_channels
@@ -40,7 +39,7 @@ class LocallyConnected1d(nn.Module):
         )
 
         if bias:
-            self.bias = Parameter((torch.empty(out_channels, out_seq_len)))
+            self.bias = Parameter(torch.empty(out_channels, out_seq_len))
         else:
             self.register_parameter("bias", None)
 

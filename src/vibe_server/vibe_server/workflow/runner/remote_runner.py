@@ -5,7 +5,7 @@ import asyncio
 import asyncio.queues
 import logging
 from collections import defaultdict
-from typing import Any, Dict, List, NoReturn, Optional, TypeVar, cast
+from typing import Any, NoReturn, TypeVar, cast
 from uuid import UUID
 
 from vibe_common.messaging import (
@@ -38,7 +38,7 @@ T = TypeVar("T")
 class MessageRouter:
     def __init__(self, inqueue: "asyncio.queues.Queue[WorkMessage]"):
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
-        self.message_map: Dict[str, "asyncio.queues.Queue[WorkMessage]"] = defaultdict(
+        self.message_map: dict[str, asyncio.queues.Queue[WorkMessage]] = defaultdict(
             asyncio.queues.Queue
         )
         self.inqueue = inqueue
@@ -109,9 +109,9 @@ class RemoteWorkflowRunner(WorkflowRunner):
         workflow: Workflow,
         traceid: str,
         update_state_callback: WorkflowCallback = NoOpStateChange,
-        pubsubname: Optional[str] = None,
-        source: Optional[str] = None,
-        topic: Optional[str] = None,
+        pubsubname: str | None = None,
+        source: str | None = None,
+        topic: str | None = None,
         **kwargs: Any,
     ):
         super().__init__(
@@ -125,7 +125,7 @@ class RemoteWorkflowRunner(WorkflowRunner):
 
         self.message_router = message_router
         self.traceid = traceid
-        self.id_queue_map: Dict[str, "asyncio.queues.Queue[WorkMessage]"] = {}
+        self.id_queue_map: dict[str, asyncio.queues.Queue[WorkMessage]] = {}
 
     def _handle_failure(self, request: ExecuteRequestMessage, reply: WorkMessage) -> NoReturn:
         content = cast(ErrorContent, reply.content)
@@ -231,7 +231,7 @@ class RemoteWorkflowRunner(WorkflowRunner):
             raise
 
     @add_trace
-    async def _run_ops(self, ops: List[GraphNodeType], run_id: UUID):
+    async def _run_ops(self, ops: list[GraphNodeType], run_id: UUID):
         add_span_attributes({"workflow_id": str(run_id)})
         await super()._run_ops(ops, run_id)
         if len(self.message_router):

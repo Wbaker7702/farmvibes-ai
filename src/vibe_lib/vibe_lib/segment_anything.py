@@ -2,9 +2,10 @@
 # Licensed under the MIT License.
 
 import logging
+from collections.abc import Callable
 from itertools import product
 from math import ceil
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union, cast
+from typing import Any, cast
 
 import geopandas as gpd
 import numpy as np
@@ -17,9 +18,9 @@ from rasterio import Affine
 from rasterio.windows import Window
 from shapely.geometry.base import BaseGeometry
 from torchvision.transforms.functional import resize
-
 from vibe_core.data import GeometryCollection, Raster
 from vibe_core.data.core_types import BBox, Point
+
 from vibe_lib.spaceeye.chip import ChipDataset, Dims
 
 LOGGER = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ SAM_PIXEL_RGB_STD = [58.395, 57.12, 57.375]
 BACKGROUND_VALUE = 0
 MASK_LOGIT_THRESHOLD = 0.0
 
-Prompt = Tuple[Union[Point, BBox], int]
+Prompt = tuple[Point | BBox, int]
 
 
 #
@@ -38,7 +39,7 @@ Prompt = Tuple[Union[Point, BBox], int]
 #
 
 
-def is_valid_prompt(prompt: List[Prompt], n_original_fg_pnts: int) -> bool:
+def is_valid_prompt(prompt: list[Prompt], n_original_fg_pnts: int) -> bool:
     """Check if prompt is valid for SAM inference.
 
     Valid prompts within a chip:
@@ -121,7 +122,7 @@ def validate_prompt_geometry_collection(prompt_df: GeoDataFrame, roi: shpg.Polyg
             )
 
 
-def adjust_bounding_box(prompts: List[Prompt]) -> List[Prompt]:
+def adjust_bounding_box(prompts: list[Prompt]) -> list[Prompt]:
     """Adjust bounding box coordinates to contain all foreground points in the prompt
 
     Args:
@@ -151,8 +152,8 @@ def adjust_bounding_box(prompts: List[Prompt]) -> List[Prompt]:
 
 
 def convert_coords_to_pixel_position(
-    geometry: Union[shpg.Point, shpg.Polygon], transform: Affine
-) -> Union[Point, BBox]:
+    geometry: shpg.Point | shpg.Polygon, transform: Affine
+) -> Point | BBox:
     """Convert point/bbox coordinates to pixel position.
 
     If bounding box, returns the pixel positions as a tuple of (xmin, ymin, xmax, ymax),
@@ -185,7 +186,7 @@ def preprocess_geometry_collection(
     geometry_collection: GeometryCollection,
     dataset: ChipDataset,
     roi_geometry: BaseGeometry,
-) -> Tuple[Dict[int, List[Prompt]], Dict[int, str]]:
+) -> tuple[dict[int, list[Prompt]], dict[int, str]]:
     """Preprocess input geometry collection.
 
     Args:
@@ -220,7 +221,7 @@ def preprocess_geometry_collection(
             for geometry, label in zip(x.geometry, x.label)
         ]
     )
-    grouped_prompts = cast(Dict[Union[int, str], List[Prompt]], grouped_prompts.to_dict())
+    grouped_prompts = cast(dict[int | str, list[Prompt]], grouped_prompts.to_dict())
 
     # Adjust bounding box to cover all points within the same prompt
     grouped_prompts = {
@@ -229,7 +230,7 @@ def preprocess_geometry_collection(
 
     # Remapping prompt_ids to 0, 1, 2, ...
     prompt_dict = {
-        new_id: cast(List[Prompt], grouped_prompts[prompt_id])
+        new_id: cast(list[Prompt], grouped_prompts[prompt_id])
         for new_id, prompt_id in enumerate(grouped_prompts.keys())
     }
     prompt_mapping = {
@@ -239,8 +240,8 @@ def preprocess_geometry_collection(
 
 
 def get_normalized_prompts_within_chip(
-    prompts: Dict[int, List[Prompt]], read_window: Window, geometry_offset: Dims
-) -> Dict[int, List[Prompt]]:
+    prompts: dict[int, list[Prompt]], read_window: Window, geometry_offset: Dims
+) -> dict[int, list[Prompt]]:
     """Filter and normalize prompts within chip.
 
     Output prompts will include only prompts within the chip with normalized coordinates relative
@@ -293,7 +294,7 @@ def get_normalized_prompts_within_chip(
 #
 
 
-def build_point_grid(points_per_side: int, img_size: int) -> List[Prompt]:
+def build_point_grid(points_per_side: int, img_size: int) -> list[Prompt]:
     """Build a grid of points within the image.
 
     The grid is composed of points spaced evenly across the image, with a total number of points
@@ -314,7 +315,7 @@ def build_point_grid(points_per_side: int, img_size: int) -> List[Prompt]:
 
 def generate_crop_boxes(
     chip_size: int, n_layers: int, overlap_ratio: float = 0.0
-) -> Tuple[List[BBox], List[int]]:
+) -> tuple[list[BBox], list[int]]:
     """Generate a list of crop boxes of different sizes.
 
     Each layer has (2**i)**2 boxes for the ith layer.
@@ -388,7 +389,7 @@ def translate_bbox(mask_bbox: NDArray[Any], x_offset: float, y_offset: float) ->
 
 def uncrop_masks(
     mask: NDArray[Any], mask_bbox: NDArray[Any], crop_box: BBox, chip_size: int
-) -> Tuple[NDArray[Any], NDArray[Any]]:
+) -> tuple[NDArray[Any], NDArray[Any]]:
     """Translate and scale a mask from a crop to the original chip size.
 
     Args:
@@ -444,9 +445,9 @@ def calculate_stability_score(
 
 def build_chip_preprocessing_operation(
     raster: Raster,
-    band_names: Optional[List[str]],
-    band_scaling: Optional[List[float]],
-    band_offset: Optional[List[float]],
+    band_names: list[str] | None,
+    band_scaling: list[float] | None,
+    band_offset: list[float] | None,
 ) -> Callable[[NDArray[Any]], NDArray[Any]]:
     if band_names:
         if len(band_names) == 1:
@@ -529,8 +530,8 @@ def img_encoder_preprocess(
 
 
 def prompt_encoder_preprocess(
-    prompt: List[Prompt],
-) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+    prompt: list[Prompt],
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     """Preprocesses the input prompt to the expected decoder format.
 
     Args:
@@ -571,8 +572,8 @@ def prompt_encoder_preprocess(
 
 
 def batch_prompt_encoder_preprocess(
-    prompt_group: List[List[Prompt]],
-) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+    prompt_group: list[list[Prompt]],
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     """Preprocesses a batch of prompts for the encoder model.
 
     Args:
@@ -589,8 +590,8 @@ def batch_prompt_encoder_preprocess(
 
 
 def mask_encoder_preprocess(
-    input_mask: Optional[NDArray[Any]] = None,
-) -> Tuple[NDArray[np.float32], NDArray[np.float32]]:
+    input_mask: NDArray[Any] | None = None,
+) -> tuple[NDArray[np.float32], NDArray[np.float32]]:
     """Preprocess the input mask for the encoder model.
 
     Args:
@@ -613,7 +614,7 @@ def mask_encoder_preprocess(
 #
 
 
-def get_mask_within_bbox(mask: NDArray[Any], prompt: List[Prompt]) -> NDArray[Any]:
+def get_mask_within_bbox(mask: NDArray[Any], prompt: list[Prompt]) -> NDArray[Any]:
     """Filter input mask pixels only for those within the bounding box of the prompt (if any).
 
     Args:

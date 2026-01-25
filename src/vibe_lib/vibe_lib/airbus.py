@@ -4,16 +4,16 @@
 import json
 import os
 import time
+from collections.abc import Sequence
 from datetime import datetime
 from enum import auto
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any
 from zipfile import ZipFile
 
 import requests
 from fastapi_utils.enums import StrEnum
 from shapely import geometry as shpg
 from shapely.geometry.base import BaseGeometry
-
 from vibe_core.file_downloader import download_file
 
 from .geometry import wgs_to_utm
@@ -56,7 +56,7 @@ class AirBusAPI:
         self,
         api_key: str,
         projected_crs: bool,
-        constellations: List[Constellation],
+        constellations: list[Constellation],
         delay: float = DEFAULT_DELAY,
         timeout: float = DEFAULT_TIMEOUT,
     ):
@@ -72,12 +72,12 @@ class AirBusAPI:
         with open(api_key_filepath) as f:
             return f.read().strip()
 
-    def _get(self, url: str, **kwargs: Any) -> Dict[str, Any]:
+    def _get(self, url: str, **kwargs: Any) -> dict[str, Any]:
         response = requests.get(url, **kwargs)
         response.raise_for_status()
         return json.loads(response.text)
 
-    def _post(self, url: str, **kwargs: Any) -> Dict[str, Any]:
+    def _post(self, url: str, **kwargs: Any) -> dict[str, Any]:
         response = requests.post(url, **kwargs)
         response.raise_for_status()
         return json.loads(response.text)
@@ -97,7 +97,7 @@ class AirBusAPI:
         response = self._get("https://data.api.oneatlas.airbus.com/api/v1/me", headers=headers)
         return response["contract"]["workspaceId"]
 
-    def _search(self, payload: Dict[str, Any]) -> List[Dict[str, Any]]:
+    def _search(self, payload: dict[str, Any]) -> list[dict[str, Any]]:
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Cache-Control": "no-cache",
@@ -111,10 +111,10 @@ class AirBusAPI:
     def query(
         self,
         geometry: BaseGeometry,
-        date_range: Tuple[datetime, datetime],
+        date_range: tuple[datetime, datetime],
         max_cloud_cover: int,
         my_workspace: bool = False,
-    ) -> List[Dict[str, Any]]:
+    ) -> list[dict[str, Any]]:
         """
         Only get results that contain all the geometry (instead of intersecting)
 
@@ -130,7 +130,7 @@ class AirBusAPI:
         formatted_date = ",".join(
             [dt.astimezone().isoformat().replace("+00:00", "Z") for dt in date_range]
         )
-        payload: Dict[str, str] = {
+        payload: dict[str, str] = {
             "geometry": shpg.mapping(geometry),
             "acquisitionDate": f"[{formatted_date}]",
             "constellation": ",".join(self.constellations),
@@ -144,11 +144,11 @@ class AirBusAPI:
 
         return self._search(payload)
 
-    def query_owned(self, geometry: BaseGeometry, acquisition_id: str) -> List[Dict[str, Any]]:
+    def query_owned(self, geometry: BaseGeometry, acquisition_id: str) -> list[dict[str, Any]]:
         """
         Query workspace for owned products that match the reference product
         """
-        payload: Dict[str, str] = {
+        payload: dict[str, str] = {
             "acquisitionIdentifier": acquisition_id,
             "geometry": shpg.mapping(geometry),
             "relation": GeometryRelation.intersects,
@@ -156,13 +156,13 @@ class AirBusAPI:
         }
         return self._search(payload)
 
-    def get_product_by_id(self, product_id: str) -> Dict[str, Any]:
-        payload: Dict[str, str] = {"id": product_id}
+    def get_product_by_id(self, product_id: str) -> dict[str, Any]:
+        payload: dict[str, str] = {"id": product_id}
         return self._search(payload)[0]
 
     def _get_order_params(
         self, product_ids: Sequence[str], roi: BaseGeometry
-    ) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    ) -> tuple[dict[str, Any], dict[str, Any]]:
         headers = {
             "Authorization": f"Bearer {self.token}",
             "Cache-Control": "no-cache",
@@ -185,23 +185,23 @@ class AirBusAPI:
         }
         return headers, payload
 
-    def get_price(self, product_ids: Sequence[str], roi: BaseGeometry) -> Dict[str, Any]:
+    def get_price(self, product_ids: Sequence[str], roi: BaseGeometry) -> dict[str, Any]:
         headers, payload = self._get_order_params(product_ids, roi)
 
         response = self._post(self.price_url, headers=headers, json=payload)
         return response
 
-    def place_order(self, product_ids: Sequence[str], roi: BaseGeometry) -> Dict[str, Any]:
+    def place_order(self, product_ids: Sequence[str], roi: BaseGeometry) -> dict[str, Any]:
         headers, payload = self._get_order_params(product_ids, roi)
 
         response = self._post(self.order_url, headers=headers, json=payload)
         return response
 
-    def get_order_by_id(self, order_id: str) -> Dict[str, Any]:
+    def get_order_by_id(self, order_id: str) -> dict[str, Any]:
         headers = {"Authorization": f"Bearer {self.token}"}
         return self._get(f"{self.order_url}/{order_id}", headers=headers)
 
-    def block_until_order_delivered(self, order_id: str) -> Dict[str, Any]:
+    def block_until_order_delivered(self, order_id: str) -> dict[str, Any]:
         start = time.time()
         order = self.get_order_by_id(order_id)
         while order["status"] != OrderStatus.delivered:

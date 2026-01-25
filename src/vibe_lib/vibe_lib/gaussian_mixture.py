@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, Tuple
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -10,7 +10,7 @@ from sklearn.mixture import GaussianMixture
 
 def low_rank_precision(
     cov: NDArray[Any], thr: float
-) -> Tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
+) -> tuple[NDArray[Any], NDArray[Any], NDArray[Any]]:
     """
     Compute (pseudo?)inverse of low-rank approximation of covariance matrix.
     Approximation is computed by using considering only

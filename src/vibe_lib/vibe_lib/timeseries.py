@@ -5,7 +5,6 @@ import mimetypes
 import os
 
 import pandas as pd
-
 from vibe_core.data import AssetVibe, gen_guid
 
 

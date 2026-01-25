@@ -2,7 +2,6 @@
 # Licensed under the MIT License.
 
 from dataclasses import fields
-from typing import List
 
 import numpy as np
 import rasterio
@@ -17,7 +16,7 @@ SHAPE_TOL = 1e-6
 
 
 def assert_all_fields_close(
-    x: DataVibe, y: DataVibe, ignore_fields: List[str] = IGNORE_FIELDS
+    x: DataVibe, y: DataVibe, ignore_fields: list[str] = IGNORE_FIELDS
 ) -> None:
     compare_fields = [f.name for f in fields(x) if f.name not in ignore_fields]
     for f in compare_fields:

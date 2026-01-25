@@ -7,6 +7,7 @@ import hashlib
 import logging
 import re
 import uuid
+from collections.abc import Callable
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field, fields, is_dataclass
 from datetime import datetime, timezone
@@ -14,13 +15,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import (
     Any,
-    Callable,
     ClassVar,
-    Dict,
-    List,
-    Optional,
-    Tuple,
-    Type,
     Union,
     cast,
     get_args,
@@ -43,17 +38,17 @@ FARMVIBES_AI_BASE_PYDANTIC_MODEL = "pydantic_model"
 LOGGER = logging.getLogger(__name__)
 
 
-BBox = Tuple[float, float, float, float]
+BBox = tuple[float, float, float, float]
 """Type alias for a bounding box, as a tuple of four floats (minx, miny, maxx, maxy)."""
 
-Point = Tuple[float, float]
+Point = tuple[float, float]
 """Type alias for a point, as a tuple of two floats (x, y)."""
 
-TimeRange = Tuple[datetime, datetime]
+TimeRange = tuple[datetime, datetime]
 """Type alias for a time range, as a tuple of two `datetime` objects (start, end)."""
 
 
-ChipWindow = Tuple[float, float, float, float]
+ChipWindow = tuple[float, float, float, float]
 """Type alias representing a raster chip window, as (col_offset, row_offset, width, height)."""
 
 
@@ -68,8 +63,8 @@ def gen_guid():
 
 def gen_hash_id(
     name: str,
-    geometry: Union[BaseGeometry, Dict[str, Any]],
-    time_range: Tuple[datetime, datetime],
+    geometry: BaseGeometry | dict[str, Any],
+    time_range: tuple[datetime, datetime],
 ):
     """Generate a hash ID based on a name, a geometry, and a time range.
 
@@ -93,15 +88,15 @@ def gen_hash_id(
     ).hexdigest()
 
 
-BaseVibeDict = Dict[str, Union["BaseVibe", List["BaseVibe"]]]
-BaseUnion = Union["BaseVibe", List["BaseVibe"]]
-DataVibeType = Union[Type["BaseVibe"], Type[List["BaseVibe"]]]
+BaseVibeDict = dict[str, Union["BaseVibe", list["BaseVibe"]]]
+BaseUnion = Union["BaseVibe", list["BaseVibe"]]
+DataVibeType = Union[type["BaseVibe"], type[list["BaseVibe"]]]
 
-InnerIOType = Union[List[Dict[str, Any]], Dict[str, Any]]
-OpIOType = Dict[str, InnerIOType]
+InnerIOType = Union[list[dict[str, Any]], dict[str, Any]]
+OpIOType = dict[str, InnerIOType]
 
 
-class TypeDictVibe(Dict[str, DataVibeType]):
+class TypeDictVibe(dict[str, DataVibeType]):
     """A dictionary subclass used for type validation in FarmVibes.AI."""
 
     @classmethod
@@ -129,10 +124,10 @@ class TypeDictVibe(Dict[str, DataVibeType]):
             for key in v:
                 if isinstance(v[key], str):
                     v[key] = TypeParser.parse(v[key])
-                elif isinstance(get_origin(v[key]), Type):
+                elif isinstance(get_origin(v[key]), type):
                     args = get_args(v[key])[0]
                     origin = get_origin(args)
-                    if origin is not None and issubclass(origin, List):
+                    if origin is not None and issubclass(origin, list):
                         base = get_args(args)[0]
                         if issubclass(base, BaseVibe):
                             continue
@@ -160,7 +155,7 @@ class TypeParser:
     inherit_pattern = re.compile(r"\s*\@INHERIT\((.*)\)\s*")
     """A regular expression pattern to parse type specifications that inherit from other ports."""
 
-    supported_container_types: List[str] = ["List"]
+    supported_container_types: list[str] = ["List"]
     """A list of supported container types."""
 
     container_group: int = 1
@@ -215,7 +210,7 @@ class TypeParser:
                 raise ValueError(
                     f"Operation uses unsupported type {data_registry.get_name(datavibe)}"
                 )
-            datavibe_list = List[datavibe]  # type: ignore
+            datavibe_list = list[datavibe]  # type: ignore
             return datavibe_list if containerid else datavibe
         except KeyError:
             raise KeyError(f"Unable to find type {dataid}")
@@ -237,13 +232,13 @@ class AssetVibe:
     path_or_url: str
     """A string representing the path or URL of the asset."""
 
-    type: Optional[str]
+    type: str | None
     """An optional string representing the MIME type of the asset."""
 
     _is_local: bool
-    _local_path: Optional[str]
+    _local_path: str | None
 
-    def __init__(self, reference: str, type: Optional[str], id: str) -> None:
+    def __init__(self, reference: str, type: str | None, id: str) -> None:
         """Instantiate an AssetVibe object."""
         self._is_local = is_local(reference)
         self._local_path = reference if self._is_local else None
@@ -303,7 +298,7 @@ class AssetVibe:
 class BaseVibe:
     """Represent a base class for FarmVibes.AI types."""
 
-    schema: ClassVar[Callable[[], Dict[str, Any]]]
+    schema: ClassVar[Callable[[], dict[str, Any]]]
     pydantic_model: ClassVar[Callable[[], ModelMetaclass]]
 
     def __init__(self):
@@ -315,7 +310,7 @@ class BaseVibe:
             self.id = self.hash_id
 
     @classmethod
-    def from_dict(cls, data: Dict[str, Any]) -> "BaseVibe":
+    def from_dict(cls, data: dict[str, Any]) -> "BaseVibe":
         """Create a :class:`BaseVibe` object from a dictionary of values.
 
         This method takes a dictionary of values as input and returns a :class:`BaseVibe` object.
@@ -374,7 +369,7 @@ class BaseVibe:
                     cls = deepcopy(cls)
                     if "asset_geometry" in cls.__dataclass_fields__:  # type: ignore
                         f = cls.__dataclass_fields__["asset_geometry"]
-                        f.type = Dict[str, Any]  # type: ignore
+                        f.type = dict[str, Any]  # type: ignore
 
                     @pydataclass
                     class PydanticAssetVibe(AssetVibe):
@@ -382,12 +377,12 @@ class BaseVibe:
 
                     @dataclass
                     class Tmp(cls):  # type: ignore
-                        assets: List[PydanticAssetVibe]
+                        assets: list[PydanticAssetVibe]
                         if (
                             hasattr(cls, "__annotations__")
                             and "asset_geometry" in cls.__annotations__
                         ):
-                            asset_geometry: Dict[str, Any] = field(default_factory=dict)
+                            asset_geometry: dict[str, Any] = field(default_factory=dict)
 
                     Model = pydataclass(Tmp)
                     Model.__name__ = cls.__name__  # Model in the repr would confuse users
@@ -410,7 +405,7 @@ class BaseVibe:
             data_registry.register_vibe_datatype(cls)
 
 
-class UnresolvedDataVibe(Type[BaseVibe], BaseVibe):  # type: ignore
+class UnresolvedDataVibe(type[BaseVibe], BaseVibe):  # type: ignore
     """Meta type that is equivalent to Python's `type` built-in.
 
     The output of this class is a new *type*, not a regular object. This is used
@@ -467,13 +462,13 @@ class DataVibe(BaseVibe):
     This field is calculated from the `geometry` property using the `shapely.geometry` library.
     """
 
-    geometry: Dict[str, Any]
+    geometry: dict[str, Any]
     """A dictionary representing the geometry of the data object."""
 
-    assets: List[AssetVibe]
+    assets: list[AssetVibe]
     """A list of :class:`AssetVibe` objects of the assets associated with the data object."""
 
-    SKIP_FIELDS: ClassVar[Tuple[str, ...]] = ("id", "assets", "hash_id", "bbox")
+    SKIP_FIELDS: ClassVar[tuple[str, ...]] = ("id", "assets", "hash_id", "bbox")
     """A tuple containing the fields to skip when calculating the hash ID of the object."""
 
     def __post_init__(self):
@@ -486,7 +481,7 @@ class DataVibe(BaseVibe):
 
     # Type hint with class that we are defining? https://stackoverflow.com/a/35617812
     @classmethod
-    def clone_from(cls, src: "DataVibe", id: str, assets: List[AssetVibe], **kwargs: Any):
+    def clone_from(cls, src: "DataVibe", id: str, assets: list[AssetVibe], **kwargs: Any):
         """Create a new :class:`DataVibe` object with updated fields.
 
         This method takes a source :class:`DataVibe` object, a new `id` string, a list of new
@@ -510,7 +505,7 @@ class DataVibe(BaseVibe):
         return cls(id=id, assets=assets, **copy_args)
 
 
-def get_init_field_names(obj: Type[BaseVibe]) -> List[str]:
+def get_init_field_names(obj: type[BaseVibe]) -> list[str]:
     """Return a list of field names for an object's `__init__` method.
 
     Args:
@@ -560,13 +555,13 @@ class DataSequence(DataVibe):
     idx: int = field(init=False)
     """Number of data objects in the sequence."""
 
-    asset_order: Dict[str, int] = field(default_factory=dict)
+    asset_order: dict[str, int] = field(default_factory=dict)
     """A dictionary mapping asset IDs to their order in the sequence."""
 
-    asset_time_range: Dict[str, TimeRange] = field(default_factory=dict)
+    asset_time_range: dict[str, TimeRange] = field(default_factory=dict)
     """A dictionary mapping asset IDs to their time range."""
 
-    asset_geometry: Dict[str, BaseGeometry] = field(default_factory=dict)
+    asset_geometry: dict[str, BaseGeometry] = field(default_factory=dict)
     """A dictionary mapping asset IDs to their geometry."""
 
     def __post_init__(self):
@@ -599,7 +594,7 @@ class DataSequence(DataVibe):
         self.asset_geometry[asset.id] = geometry
         self.idx += 1
 
-    def get_ordered_assets(self, order_by: Optional[Dict[str, Any]] = None) -> List[AssetVibe]:
+    def get_ordered_assets(self, order_by: dict[str, Any] | None = None) -> list[AssetVibe]:
         """Get a list of assets in the sequence, ordered by the provided dictionary.
 
         Args:
@@ -618,7 +613,7 @@ class DataSequence(DataVibe):
 class ExternalReferenceList(DataVibe):
     """Represent a list of external references in FarmVibes.AI."""
 
-    urls: List[str]
+    urls: list[str]
     """A list of URLs."""
 
 
@@ -701,10 +696,10 @@ class FoodVibe(BaseVibe):
     his: float  # Histidine content
     """The amount of histidine in grams."""
 
-    fasta_sequence: List[str]
+    fasta_sequence: list[str]
     """A list with the amino acid sequence of the protein."""
 
-    protein_families: List[str]
+    protein_families: list[str]
     """A list with the protein families associated to the food."""
 
     food_group: str
@@ -743,7 +738,7 @@ class GHGFlux(DataVibe):
     value: float
     """The value of the GHG flux."""
 
-    description: Optional[str]
+    description: str | None
     """An optional description of the GHG flux."""
 
 
@@ -760,92 +755,92 @@ class GHGProtocolVibe(DataVibe):
     """The area of the field that is cultivated in hectares."""
     total_yield: float  # tonnes
     """The total yield of the field in tonnes."""
-    soil_texture_class: Optional[str]  # sand / clay / silt
+    soil_texture_class: str | None  # sand / clay / silt
     """The texture class of the soil (one of the following: "sand", "clay", or "silt")."""
-    soil_clay_content: Optional[float]
+    soil_clay_content: float | None
     """The clay content of the soil in percentage."""
-    practice_adoption_period: Optional[int]
+    practice_adoption_period: int | None
     """The number of years that the practice has been adopted."""
-    burn_area: Optional[float]
+    burn_area: float | None
     """The area of the field that is burned in hectares."""
-    soil_management_area: Optional[float]
+    soil_management_area: float | None
     """The area of the field that is managed in hectares."""
 
     # fertilizer application {{{
     # Synthetic fertilizers {{{
-    urea_amount: Optional[float] = 0.0  # kg per hectare
+    urea_amount: float | None = 0.0  # kg per hectare
     """The amount of urea applied to the field in kilograms per hectare."""
-    synthetic_fertilizer_amount: Optional[float] = 0.0  # kg per hectare - not urea
+    synthetic_fertilizer_amount: float | None = 0.0  # kg per hectare - not urea
     """The amount of synthetic fertilizer applied to the field in kilograms per hectare."""
-    synthetic_fertilizer_nitrogen_ratio: Optional[float] = 0.0  # percentage
+    synthetic_fertilizer_nitrogen_ratio: float | None = 0.0  # percentage
     """The nitrogen ratio of the synthetic fertilizer applied to the field in percentage."""
     # }}}
 
     # Soil correction {{{
-    limestone_calcite_amount: Optional[float] = 0.0  # kg per hectare
+    limestone_calcite_amount: float | None = 0.0  # kg per hectare
     """The amount of limestone calcite applied to the field in kilograms per hectare."""
-    limestone_dolomite_amount: Optional[float] = 0.0  # kg per hectare
+    limestone_dolomite_amount: float | None = 0.0  # kg per hectare
     """The amount of limestone dolomite applied to the field in kilograms per hectare."""
-    gypsum_amount: Optional[float] = 0.0  # kg per hectare
+    gypsum_amount: float | None = 0.0  # kg per hectare
     """The amount of gypsum applied to the field in kilograms per hectare."""
     # }}}
 
     # Organic fertilizers {{{
-    organic_compound_amount: Optional[float] = 0.0  # kg per hectare
+    organic_compound_amount: float | None = 0.0  # kg per hectare
     """The amount of organic compound applied to the field in kilograms per hectare."""
-    manure_amount: Optional[float] = 0.0  # kg per hectare
+    manure_amount: float | None = 0.0  # kg per hectare
     """The amount of manure applied to the field in kilograms per hectare."""
-    manure_birds_amount: Optional[float] = 0.0  # kg per hectare
+    manure_birds_amount: float | None = 0.0  # kg per hectare
     """The amount of manure from birds applied to the field in kilograms per hectare."""
-    organic_other_amount: Optional[float] = 0.0  # kg per hectare
+    organic_other_amount: float | None = 0.0  # kg per hectare
     """The amount of other organic fertilizer applied to the field in kilograms per hectare."""
 
-    dry_matter_amount: Optional[float] = 0.0  # kg per hectare / Rice
+    dry_matter_amount: float | None = 0.0  # kg per hectare / Rice
     """The amount of dry matter applied to the field in kilograms per hectare."""
-    is_dry_matter_fermented: Optional[bool] = False  # Yes/No / Rice
+    is_dry_matter_fermented: bool | None = False  # Yes/No / Rice
     """Whether the dry matter is fermented."""
 
-    vinasse_amount: Optional[float] = 0.0  # m^3 per hectare / Sugarcane
+    vinasse_amount: float | None = 0.0  # m^3 per hectare / Sugarcane
     """The amount of vinasse applied to the field in cubic meters per hectare."""
-    filter_cake_amount: Optional[float] = 0.0  # kg per hectare / Sugarcane
+    filter_cake_amount: float | None = 0.0  # kg per hectare / Sugarcane
     """The amount of filter cake applied to the field in kilograms per hectare."""
-    filter_cake_application_area: Optional[float] = 0.0  # hectares / Sugarcane
+    filter_cake_application_area: float | None = 0.0  # hectares / Sugarcane
     """The area of the field that is applied with filter cake in hectares."""
     # }}}
 
     # Green manure {{{
-    green_manure_amount: Optional[float] = 0.0  # kg per hectare
+    green_manure_amount: float | None = 0.0  # kg per hectare
     """The amount of green manure applied to the field in kilograms per hectare."""
-    green_manure_grass_amount: Optional[float] = 0.0
+    green_manure_grass_amount: float | None = 0.0
     """The amount of green manure grass applied to the field in kilograms per hectare."""
-    green_manure_legumes_amount: Optional[float] = 0.0
+    green_manure_legumes_amount: float | None = 0.0
     """The amount of green manure legumes applied to the field in kilograms per hectare."""
     # }}}
     # }}}
 
     # Rice cultivation {{{
-    soil_preparation: Optional[str] = ""  # early / conventional
+    soil_preparation: str | None = ""  # early / conventional
     """Whether the soil uses "early" or "conventional" preparation."""
-    water_regime: Optional[str] = ""
+    water_regime: str | None = ""
     """The water regime of the field."""
     # }}}
 
     # Internal fuel {{{
-    diesel_type: Optional[str] = "DIESEL"  # diesel(_b2|_b5|_b6|_b7|_b8|_b9|_b10)
+    diesel_type: str | None = "DIESEL"  # diesel(_b2|_b5|_b6|_b7|_b8|_b9|_b10)
     """The type of diesel used in the field."""
-    diesel_amount: Optional[float] = 0.0  # liters
+    diesel_amount: float | None = 0.0  # liters
     """The amount of diesel used in mechanical operations in the field in liters per hectare."""
 
-    gasoline_amount: Optional[float] = 0.0  # liters
+    gasoline_amount: float | None = 0.0  # liters
     """The amount of gasoline used in mechanical operations in the field in liters per hectare."""
-    ethanol_amount: Optional[float] = 0.0  # liters
+    ethanol_amount: float | None = 0.0  # liters
     """The amount of ethanol used in mechanical operations in the field in liters per hectare."""
     # }}}
 
     # Transport fuel {{{
-    transport_diesel_type: Optional[str] = "DIESEL"  # diesel(_b2|_b5|_b6|_b7|_b8|_b9|_b10)
+    transport_diesel_type: str | None = "DIESEL"  # diesel(_b2|_b5|_b6|_b7|_b8|_b9|_b10)
     """The type of diesel used in transporting produce from the farm to the market."""
-    transport_diesel_amount: Optional[float] = 0.0  # liters
+    transport_diesel_amount: float | None = 0.0  # liters
     """Amount of diesel used in transporting produce from farm to market in liters per hectare."""
     # }}}
 

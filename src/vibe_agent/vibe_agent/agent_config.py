@@ -6,6 +6,12 @@ import os
 
 import debugpy
 from hydra_zen import builds
+from vibe_common.constants import (
+    DEFAULT_ASSET_PATH,
+    DEFAULT_CATALOG_PATH,
+    DEFAULT_SECRET_STORE_NAME,
+)
+from vibe_common.secret_provider import DaprSecretConfig
 
 from vibe_agent.storage.asset_management import BlobAssetManagerConfig
 from vibe_agent.storage.local_storage import (
@@ -13,12 +19,6 @@ from vibe_agent.storage.local_storage import (
     LocalStorageConfig,
 )
 from vibe_agent.storage.remote_storage import CosmosStorageConfig
-from vibe_common.constants import (
-    DEFAULT_ASSET_PATH,
-    DEFAULT_CATALOG_PATH,
-    DEFAULT_SECRET_STORE_NAME,
-)
-from vibe_common.secret_provider import DaprSecretConfig
 
 
 def setup_debug(activate: bool = False, port: int = 5678):

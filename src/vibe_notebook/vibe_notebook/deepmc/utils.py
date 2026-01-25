@@ -2,7 +2,7 @@
 # Licensed under the MIT License.
 
 from datetime import datetime, timedelta
-from typing import Any, Dict, List
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -15,7 +15,7 @@ from sklearn.preprocessing import StandardScaler
 def get_csv_data(
     path: str,
     date_attribute: str = "date",
-    columns_rename: Dict[str, str] = {},
+    columns_rename: dict[str, str] = {},
     frequency: str = "60min",
     interpolate: bool = True,
     fill_na: bool = True,
@@ -95,7 +95,7 @@ def shift_index(ds_df: pd.DataFrame, freq_minutes: int, num_indices: int, dateCo
 def clean_relevant_data(
     actual_df: pd.DataFrame,
     forecast_df: pd.DataFrame,
-    out_variables: List[str],
+    out_variables: list[str],
     freq_hours: int,
     num_of_indices: int,
 ):
@@ -112,7 +112,7 @@ def clean_relevant_data(
     return base_data_df
 
 
-def smooth(y: List[float], box_pts: int):
+def smooth(y: list[float], box_pts: int):
     box = np.ones(box_pts) / box_pts
     y_smooth = np.convolve(y, box, mode="same")
     return y_smooth
@@ -121,7 +121,7 @@ def smooth(y: List[float], box_pts: int):
 def clean_relevant_data_using_hrrr(
     actual_df: pd.DataFrame,
     forecast_df: pd.DataFrame,
-    out_variables: List[str],
+    out_variables: list[str],
     freq_hours: int,
     num_of_indices: int,
     start_date: datetime,

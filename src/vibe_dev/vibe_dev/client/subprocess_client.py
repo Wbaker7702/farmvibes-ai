@@ -3,12 +3,11 @@
 
 import os
 from datetime import datetime
-from typing import Any, List, Tuple, cast
+from typing import Any, cast
 
 from hydra_zen import instantiate
 from shapely import geometry as shpg
 from shapely.geometry.base import BaseGeometry
-
 from vibe_agent.ops import OperationFactoryConfig, OpIOType
 from vibe_agent.storage import LocalFileAssetManagerConfig, LocalStorageConfig
 from vibe_agent.storage.storage import Storage
@@ -76,7 +75,7 @@ class SubprocessClient(Client):
         return vibe_data
 
     async def run(
-        self, workflow_name: str, geometry: BaseGeometry, time_range: Tuple[datetime, datetime]
+        self, workflow_name: str, geometry: BaseGeometry, time_range: tuple[datetime, datetime]
     ) -> WorkflowRun:
         output = SubprocessWorkflowRun()
         callback = output._workflow_callback()
@@ -109,7 +108,7 @@ class SubprocessClient(Client):
                 raise
         return output
 
-    def list_workflows(self) -> List[str]:
+    def list_workflows(self) -> list[str]:
         return list_workflows()
 
 

@@ -6,7 +6,6 @@ import getpass
 import os
 from abc import ABC, abstractmethod
 from multiprocessing import cpu_count
-from typing import Dict, List
 
 from .constants import (
     DEFAULT_IMAGE_PREFIX,
@@ -59,7 +58,7 @@ class CliParser(ABC):
 
     def __init__(self, name: str):
         self.name = name
-        self.commands: Dict[str, argparse.ArgumentParser] = {}
+        self.commands: dict[str, argparse.ArgumentParser] = {}
         self.parser = self.build_parser()
 
     @abstractmethod
@@ -105,7 +104,7 @@ class CliParser(ABC):
         )
         self.commands["add-onnx"].add_argument("model_path", help="Path to ONNX model to add")
 
-    def parse(self, args: List[str]):
+    def parse(self, args: list[str]):
         return self.parser.parse_args(args)
 
 
@@ -234,7 +233,7 @@ class LocalCliParser(CliParser):
                 "environment variable."
             )
 
-    def parse(self, args: List[str]):
+    def parse(self, args: list[str]):
         parsed_args = super().parse(args)
         self._verify_cluster_name(parsed_args.cluster_name)
         return parsed_args

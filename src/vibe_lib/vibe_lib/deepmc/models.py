@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, List, Tuple, Union
+from typing import Any
 
 import torch
 import torch.nn.functional as F
@@ -23,7 +23,7 @@ class DeepMCModel(nn.Module):
         first_channels: int,  # 3
         rest_channels: int,  # 1
         first_encoder_channels: int,  # 3
-        rest_encoder_channels: Tuple[int, int, int],  # [4, 8, 16]
+        rest_encoder_channels: tuple[int, int, int],  # [4, 8, 16]
         sequence_length: int,  # 24
         kernel_size: int,  # 2
         num_inputs: int,  # 6
@@ -32,7 +32,7 @@ class DeepMCModel(nn.Module):
         encoder_heads: int = 4,
         encoder_ff_features: int = 16,
         encoder_dropout: float = 0.1,
-        decoder_features: Tuple[int, int] = (20, 16),
+        decoder_features: tuple[int, int] = (20, 16),
         dropout: float = 0.2,
         batch_first: bool = True,
         return_sequence: bool = True,
@@ -119,7 +119,7 @@ class DeepMCModel(nn.Module):
             nn.Linear(df2, 1),
         )
 
-    def forward(self, x: Union[torch.Tensor, List[torch.Tensor]]):
+    def forward(self, x: torch.Tensor | list[torch.Tensor]):
         sliced_encoders = nn.ModuleList(list(self.encoders)[1:])
         x = [self.encoders[0](x[0])] + [
             F.relu(encoder(xi)[:, -1]) for encoder, xi in zip(sliced_encoders, x[1:])

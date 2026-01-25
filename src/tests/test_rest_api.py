@@ -2,14 +2,13 @@
 # Licensed under the MIT License.
 
 from dataclasses import asdict
-from typing import Any, Dict, List, Optional, Tuple, Union, cast
+from typing import Any, cast
 from unittest.mock import MagicMock, patch
 from uuid import uuid4 as uuid
 
 import pytest
 import requests
 from fastapi.testclient import TestClient
-
 from vibe_common.constants import CONTROL_STATUS_PUBSUB, WORKFLOW_REQUEST_PUBSUB_TOPIC
 from vibe_common.messaging import WorkflowCancellationMessage
 from vibe_common.statestore import StateStore
@@ -88,8 +87,8 @@ def test_workflow_submission(
     retrieve: MagicMock,
     transaction: MagicMock,
     send: MagicMock,
-    workflow_run_config: Dict[str, Any],
-    params: Dict[str, Any],
+    workflow_run_config: dict[str, Any],
+    params: dict[str, Any],
     request_client: requests.Session,
 ):
     workflow_run_config["parameters"] = params
@@ -128,7 +127,7 @@ def test_no_workflow_runs(_, request_client: requests.Session):
 
 
 def test_invalid_workflow_submission(
-    workflow_run_config: Dict[str, Any], request_client: requests.Session
+    workflow_run_config: dict[str, Any], request_client: requests.Session
 ):
     workflow_run_config["workflow"] = "invalid workflow"
     response = request_client.post("/v0/runs", json=workflow_run_config)
@@ -136,7 +135,7 @@ def test_invalid_workflow_submission(
 
 
 def test_missing_field_workflow_submission(
-    workflow_run_config: Dict[str, Any], request_client: requests.Session
+    workflow_run_config: dict[str, Any], request_client: requests.Session
 ):
     del workflow_run_config["user_input"]
     response = request_client.post("/v0/runs", json=workflow_run_config)
@@ -148,7 +147,7 @@ def test_missing_field_workflow_submission(
 @patch.object(TerravibesProvider, "update_run_state")
 @patch.object(TerravibesProvider, "list_runs_from_store", return_value=[])
 def test_submit_local_workflows_with_broken_work_submission(
-    _, __: Any, ___: Any, workflow_run_config: Dict[str, Any], request_client: requests.Session
+    _, __: Any, ___: Any, workflow_run_config: dict[str, Any], request_client: requests.Session
 ):
     response = request_client.post("/v0/runs", json=workflow_run_config)
     assert response.status_code == 500, response
@@ -165,7 +164,7 @@ def test_workflow_submission_and_cancellation(
     transaction: MagicMock,
     _: MagicMock,
     send: MagicMock,
-    workflow_run_config: Dict[str, Any],
+    workflow_run_config: dict[str, Any],
     request_client: requests.Session,
 ):
     response = request_client.post("/v0/runs", json=workflow_run_config)
@@ -196,18 +195,18 @@ def test_workflow_resubmission(
     retrieve: MagicMock,
     update_run_state: MagicMock,
     submit_work: MagicMock,
-    params: Optional[Dict[str, Any]],
-    workflow_run_config: Dict[str, Any],
+    params: dict[str, Any] | None,
+    workflow_run_config: dict[str, Any],
     request_client: requests.Session,
 ):
-    submitted_runs: List[RunConfig] = []
+    submitted_runs: list[RunConfig] = []
     first_run = {}
 
     def submit_work_effect(run: RunConfig):
         nonlocal submitted_runs
         submitted_runs.append(run)
 
-    def update_run_state_effect(run_ids: List[str], new_run: RunConfig):
+    def update_run_state_effect(run_ids: list[str], new_run: RunConfig):
         nonlocal first_run
         first_run = asdict(new_run)
 
@@ -254,12 +253,12 @@ def test_getting_schema_of_missing_workflow(request_client: requests.Session):
     assert response.status_code == 404
 
 
-def test_build_args_for_workflow_generates_valid_output(workflow_run_config: Dict[str, Any]):
+def test_build_args_for_workflow_generates_valid_output(workflow_run_config: dict[str, Any]):
     run_config = RunConfigInput(**workflow_run_config)
     inputs = load_workflow_by_name(cast(str, run_config.workflow)).inputs_spec
     out = build_args_for_workflow(run_config.user_input, list(inputs))
 
-    def genitems(values: Union[InnerIOType, List[InnerIOType]]):
+    def genitems(values: InnerIOType | list[InnerIOType]):
         if isinstance(values, list):
             for e in values:
                 yield deserialize_stac(e)
@@ -282,7 +281,7 @@ def test_build_args_for_workflow_generates_valid_output(workflow_run_config: Dic
     ],
 )
 def test_summarize_runs(
-    workflow_run_config: Dict[str, Any], fields_exceptions: Tuple[List[str], Optional[Exception]]
+    workflow_run_config: dict[str, Any], fields_exceptions: tuple[list[str], Exception | None]
 ):
     href_handler = LocalHrefHandler("/tmp")
     provider = TerravibesProvider(href_handler)
@@ -310,7 +309,7 @@ def test_summarize_runs(
 def test_system_metrics(
     request_client: requests.Session,
     request_client_with_blob: requests.Session,
-    blob_df: Tuple[bool, Any],
+    blob_df: tuple[bool, Any],
 ):
     blob, df_type = blob_df
     if blob:

@@ -4,11 +4,10 @@
 import datetime
 import os
 from pathlib import Path
-from typing import Any, Dict, List, cast
+from typing import Any, cast
 
 import pytest
 from pystac import Asset, Item
-
 from vibe_core.data.utils import serialize_stac
 from vibe_core.datamodel import RunConfigInput, RunConfigUser
 from vibe_server.href_handler import LocalHrefHandler
@@ -75,7 +74,7 @@ def test_local_href_handler_update_asset(tmp_path: Path):
 
 @pytest.fixture
 def run_config_with_output(
-    one_item_one_asset: Item, fake_op_name: str, workflow_run_config: Dict[str, Any]
+    one_item_one_asset: Item, fake_op_name: str, workflow_run_config: dict[str, Any]
 ) -> RunConfigUser:
     provider = TerravibesProvider(LocalHrefHandler("/tmp"))
     _, run_config = provider.create_new_run(RunConfigInput(**workflow_run_config), [])
@@ -88,7 +87,7 @@ def test_href_handler_handle(
 ):
     local_href_handler = LocalHrefHandler(tmp_path)
 
-    original_item = cast(List[Dict[str, Any]], run_config_with_output.output[fake_op_name])[0]
+    original_item = cast(list[dict[str, Any]], run_config_with_output.output[fake_op_name])[0]
     original_href = original_item["assets"][fake_asset_name]["href"]
     original_path = str(
         local_href_handler.assets_dir / Path(original_href).parent.name / Path(original_href).name
@@ -96,7 +95,7 @@ def test_href_handler_handle(
 
     local_href_handler.handle(run_config_with_output)
 
-    parsed_item = cast(List[Dict[str, Any]], run_config_with_output.output[fake_op_name])[0]
+    parsed_item = cast(list[dict[str, Any]], run_config_with_output.output[fake_op_name])[0]
     parsed_path = parsed_item["assets"][fake_asset_name]["href"]
 
     assert parsed_path == original_path

@@ -3,13 +3,12 @@
 
 import math
 from datetime import datetime
-from typing import Any, Optional, Tuple, cast
+from typing import Any, cast
 from unittest.mock import Mock, patch
 
 import pytest
 import requests
 from shapely import geometry as shpg
-
 from vibe_core.data.core_types import BBox
 from vibe_lib.earthdata import EarthDataAPI, format_geometry
 
@@ -66,10 +65,10 @@ def test_api_wrapper_base_payload():
 @pytest.mark.parametrize("bbox", (None, (0, 0, 1, 1)))
 @pytest.mark.parametrize("geometry", (None, shpg.box(0, 0, 1, 1)))
 def test_api_wrapper_payload_keys(
-    geometry: Optional[shpg.Polygon],
-    bbox: Optional[BBox],
-    time_range: Optional[Tuple[datetime, datetime]],
-    id: Optional[str],
+    geometry: shpg.Polygon | None,
+    bbox: BBox | None,
+    time_range: tuple[datetime, datetime] | None,
+    id: str | None,
 ):
     api = EarthDataAPI(PROCESSING_LEVEL)
     payload = api._get_payload(geometry=geometry, bbox=bbox, time_range=time_range, id=id)

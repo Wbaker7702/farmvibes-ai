@@ -4,12 +4,12 @@
 import json
 import sys
 import traceback as tb
-from typing import Callable, List, Type, cast
+from collections.abc import Callable
+from typing import cast
 from unittest.mock import patch
 
 import pytest
 from dapr.conf import settings
-
 from vibe_common.constants import PUBSUB_URL_TEMPLATE
 from vibe_common.messaging import (
     ErrorContent,
@@ -47,7 +47,7 @@ def traceparent(workflow_execution_message: WorkMessage) -> str:
 
 @pytest.fixture
 def execute_request_content(
-    simple_op_spec: OperationSpec, SimpleStrData: Type[SimpleStrDataType]
+    simple_op_spec: OperationSpec, SimpleStrData: type[SimpleStrDataType]
 ) -> ExecuteRequestContent:
     data = SimpleStrData("some fake data")
     content = ExecuteRequestContent(
@@ -124,7 +124,7 @@ def test_operation_spec_serializer(execute_request_content: ExecuteRequestConten
     }
     for k, v in type_mapper.items():
         assert out["inputs_spec"][k] == v
-    spec.inputs_spec["nested_list_input"] = List[List[SimpleStrDataType]]  # type: ignore
+    spec.inputs_spec["nested_list_input"] = list[list[SimpleStrDataType]]  # type: ignore
     with pytest.raises(ValueError):
         operation_spec_serializer(spec)
 

@@ -55,10 +55,13 @@ jobs:
         with:
           name: packages
           path: dist
-      - name: Install dependencies
-        run: |
-          pip install pyright ruff
-      - name: Install package
+    - name: Install dependencies
+      run: |
+        pip install pyright ruff pip-audit
+    - name: Security audit with pip-audit
+      run: |
+        pip-audit
+    - name: Install package
         run: |
           pip install ${{ matrix.package-to-test }}[test] --find-links dist
       - name: Lint with ruff

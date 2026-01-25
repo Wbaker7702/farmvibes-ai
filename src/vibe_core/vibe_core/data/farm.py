@@ -4,7 +4,7 @@
 """Azure Data Manager for Agriculture (ADMA) data types."""
 
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from .core_types import BaseVibe, DataVibe
 
@@ -94,22 +94,22 @@ class SeasonalFieldInformation(DataVibe):
     crop_type: str
     """The type of the crop grown in the seasonal field."""
 
-    properties: Dict[str, Any]
+    properties: dict[str, Any]
     """A dictionary of additional properties for the seasonal field."""
 
-    fertilizers: List[FertilizerInformation]
+    fertilizers: list[FertilizerInformation]
     """A list of :class:`FertilizerInformation` objects representing the
     fertilizer practices in the seasonal field."""
 
-    harvests: List[HarvestInformation]
+    harvests: list[HarvestInformation]
     """A list of :class:`HarvestInformation` objects representing the harvests
     for the seasonal field."""
 
-    tillages: List[TillageInformation]
+    tillages: list[TillageInformation]
     """A list of :class:`TillageInformation` objects representing the tillage operations
     for the seasonal field."""
 
-    organic_amendments: List[OrganicAmendmentInformation]
+    organic_amendments: list[OrganicAmendmentInformation]
     """A list of :class:`OrganicAmendmentInformation` objects representing the organic
     amendments for the seasonal field."""
 
@@ -122,7 +122,7 @@ class ADMAgPrescriptionMapInput(BaseVibe):
     """The ID of the party."""
     fieldId: str
     """The ID of the field."""
-    seasonal_field_id: Optional[str]
+    seasonal_field_id: str | None
     """The ID of the seasonal field."""
     cropId: str
     """The ID of the crop."""
@@ -166,7 +166,7 @@ class ADMAgPrescription(BaseVibe):
     """modifiedDateTime of the prescription."""
     source: str
     """source of the analysis."""
-    geometry: Dict[str, Any]
+    geometry: dict[str, Any]
     """The geometry of the nutrient analysis location."""
     name: str
     """The name of the analysis."""

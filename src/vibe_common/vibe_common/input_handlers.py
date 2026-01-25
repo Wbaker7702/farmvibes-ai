@@ -2,7 +2,7 @@
 # Licensed under the MIT License.
 
 from datetime import datetime
-from typing import Any, Dict
+from typing import Any
 
 from vibe_core.data import DataVibe, StacConverter, gen_hash_id
 
@@ -18,8 +18,8 @@ INVALID_GEOMETRIES = [
 
 
 def handle_non_collection(
-    geojson_dict: Dict[str, Any], start_date: datetime, end_date: datetime
-) -> Dict[str, Any]:
+    geojson_dict: dict[str, Any], start_date: datetime, end_date: datetime
+) -> dict[str, Any]:
     geotype = geojson_dict["type"]
 
     if geotype == "Feature":
@@ -49,8 +49,8 @@ def handle_non_collection(
 
 
 def gen_stac_item_from_bounds(
-    geojson_dict: Dict[str, Any], start_date: datetime, end_date: datetime
-) -> Dict[str, Any]:
+    geojson_dict: dict[str, Any], start_date: datetime, end_date: datetime
+) -> dict[str, Any]:
     geotype = geojson_dict["type"]
 
     if geotype == "FeatureCollection":

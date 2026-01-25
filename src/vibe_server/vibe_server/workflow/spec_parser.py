@@ -3,15 +3,15 @@
 
 import os
 import re
+from collections.abc import Iterable
 from copy import deepcopy
 from dataclasses import dataclass
 from enum import auto
 from re import Pattern
-from typing import Any, Dict, Iterable, List, Optional, Tuple, Union, cast
+from typing import Any, Union, cast
 
 import yaml
 from fastapi_utils.enums import StrEnum
-
 from vibe_common.constants import DEFAULT_OPS_DIR
 from vibe_common.schemas import OperationParser, OperationSpec, update_parameters
 from vibe_core.datamodel import TaskDescription
@@ -36,7 +36,7 @@ def get_workflow_dir() -> str:
         return RUN_WORKFLOW_DIR
 
 
-def get_parameter_reference(param: Any, task_name: str) -> Optional[str]:
+def get_parameter_reference(param: Any, task_name: str) -> str | None:
     if isinstance(param, str) and (match := re.match(PARAM_PATTERN, param)):
         param_msg = f"task '{task_name}', parameter '{param}'"
         if len(g := match.groups()) > 1:
@@ -48,7 +48,7 @@ def get_parameter_reference(param: Any, task_name: str) -> Optional[str]:
     return None
 
 
-def split_task_name_port(edge: str) -> Tuple[str, str]:
+def split_task_name_port(edge: str) -> tuple[str, str]:
     spllited_edge = edge.split(".")
     return tuple(spllited_edge[0:1] + spllited_edge[-1:])
 
@@ -64,15 +64,15 @@ class TaskType(StrEnum):
 @dataclass
 class WorkflowSpecEdge:
     origin: str
-    destination: List[str]
+    destination: list[str]
 
 
 @dataclass
 class WorkflowSpecNode:
     task: str
     type: TaskType
-    parameters: Dict[str, Any]
-    op_dir: Optional[str]  # only exists when this is an op
+    parameters: dict[str, Any]
+    op_dir: str | None  # only exists when this is an op
     parent: str  # the workflow that gave rise to this
 
     def load(
@@ -98,7 +98,7 @@ class WorkflowSpecNode:
             self.parameters,
         )
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         ret = {
             ("op" if self.type == TaskType.op else "workflow"): self.task,
             "parameters": self.parameters,
@@ -111,18 +111,18 @@ class WorkflowSpecNode:
 @dataclass
 class WorkflowSpec:
     name: str
-    sources: Dict[str, List[str]]
-    sinks: Dict[str, str]
-    tasks: Dict[str, WorkflowSpecNode]
-    edges: List[WorkflowSpecEdge]
-    parameters: Dict[str, Any]
-    default_parameters: Dict[str, Any]
+    sources: dict[str, list[str]]
+    sinks: dict[str, str]
+    tasks: dict[str, WorkflowSpecNode]
+    edges: list[WorkflowSpecEdge]
+    parameters: dict[str, Any]
+    default_parameters: dict[str, Any]
     description: TaskDescription
     ops_dir: str
     workflows_dir: str
 
     def __post_init__(self):
-        for i, e in enumerate((e for e in self.edges)):
+        for i, e in enumerate(e for e in self.edges):
             if isinstance(e, dict):
                 self.edges[i] = WorkflowSpecEdge(**e)
         for k, v in zip(self.tasks.keys(), (v for v in self.tasks.values())):
@@ -191,13 +191,13 @@ class WorkflowSpec:
 
 
 class WorkflowParser:
-    required_fields: List[str] = "name sources sinks tasks".split()
-    optional_fields: List[str] = "parameters default_parameters edges description".split()
-    op_spec_fields: List[str] = "op parameters op_dir".split()
-    wf_spec_fields: List[str] = "workflow parameters".split()
+    required_fields: list[str] = "name sources sinks tasks".split()
+    optional_fields: list[str] = "parameters default_parameters edges description".split()
+    op_spec_fields: list[str] = "op parameters op_dir".split()
+    wf_spec_fields: list[str] = "workflow parameters".split()
 
     @classmethod
-    def _load_workflow(cls, yamlpath: str) -> Dict[str, Any]:
+    def _load_workflow(cls, yamlpath: str) -> dict[str, Any]:
         with open(yamlpath) as fp:
             data = yaml.safe_load(fp)
 
@@ -205,7 +205,7 @@ class WorkflowParser:
 
     @classmethod
     def _parse_nodespec(
-        cls, nodespec: Dict[str, Union[str, Dict[str, Any]]], workflow_name: str, task_name: str
+        cls, nodespec: dict[str, str | dict[str, Any]], workflow_name: str, task_name: str
     ) -> WorkflowSpecNode:
         if "workflow" in nodespec:
             type = TaskType.workflow
@@ -230,26 +230,26 @@ class WorkflowParser:
         return WorkflowSpecNode(
             task=task,
             type=type,
-            parameters=cast(Dict[str, Any], nodespec.get("parameters", {})),
+            parameters=cast(dict[str, Any], nodespec.get("parameters", {})),
             op_dir=cast(str, nodespec.get("op_dir", task)),
             parent=workflow_name,
         )
 
     @classmethod
-    def _parse_edgespec(cls, edgespec: Dict[str, Union[str, List[str]]]) -> WorkflowSpecEdge:
+    def _parse_edgespec(cls, edgespec: dict[str, str | list[str]]) -> WorkflowSpecEdge:
         return WorkflowSpecEdge(
             origin=cast(str, edgespec["origin"]),
-            destination=cast(List[str], edgespec["destination"]),
+            destination=cast(list[str], edgespec["destination"]),
         )
 
     @classmethod
     def _workflow_spec_from_yaml_dict(
         cls,
-        workflow_dict: Dict[str, Any],
+        workflow_dict: dict[str, Any],
         ops_dir: str,
         workflows_dir: str,
-        parameters: Dict[str, Any],
-        default_parameters: Dict[str, Any],
+        parameters: dict[str, Any],
+        default_parameters: dict[str, Any],
     ):
         workflow_name = workflow_dict.get("name", "UNAMED")
         for field in cls.required_fields:
@@ -261,12 +261,12 @@ class WorkflowParser:
             workflow_dict, cls.required_fields + cls.optional_fields, "Workflow", workflow_name
         )
         try:
-            edges: Optional[List[Dict[str, Union[str, List[str]]]]] = workflow_dict.get("edges", [])
+            edges: list[dict[str, str | list[str]]] | None = workflow_dict.get("edges", [])
             if edges is None:
                 edges = []
             if not isinstance(edges, list):
                 raise TypeError(f"Expected edges to be a list, found {type(edges)}")
-            yaml_description: Dict[str, Any] = workflow_dict.get("description", {})
+            yaml_description: dict[str, Any] = workflow_dict.get("description", {})
             if yaml_description is None:
                 yaml_description = {}
             yaml_description = rename_keys(
@@ -296,10 +296,10 @@ class WorkflowParser:
     @classmethod
     def parse_dict(
         cls,
-        workflow_dict: Dict[str, Any],
+        workflow_dict: dict[str, Any],
         ops_dir: str = DEFAULT_OPS_DIR,
         workflows_dir: str = get_workflow_dir(),
-        parameters_override: Optional[Dict[str, Any]] = None,
+        parameters_override: dict[str, Any] | None = None,
     ) -> "WorkflowSpec":
         params = workflow_dict.get("parameters", {})
         if params is None:
@@ -327,7 +327,7 @@ class WorkflowParser:
         workflow_name: str,
         ops_dir: str = DEFAULT_OPS_DIR,
         workflows_dir: str = get_workflow_dir(),
-        parameters_override: Optional[Dict[str, Any]] = None,
+        parameters_override: dict[str, Any] | None = None,
     ) -> "WorkflowSpec":
         data = cls._load_workflow(workflow_name)
         return cls.parse_dict(
@@ -338,7 +338,7 @@ class WorkflowParser:
         )
 
 
-def parse_edge_string(edge_string: str, maxsplit: int = 1) -> Tuple[str, str]:
+def parse_edge_string(edge_string: str, maxsplit: int = 1) -> tuple[str, str]:
     return (
         ".".join(edge_string.split(".", maxsplit=maxsplit)[:-1]),
         edge_string.split(".", maxsplit=maxsplit)[-1],
@@ -346,7 +346,7 @@ def parse_edge_string(edge_string: str, maxsplit: int = 1) -> Tuple[str, str]:
 
 
 def check_config_fields(
-    fields: Iterable[str], accepted_fields: List[str], config_type: str, config_name: str
+    fields: Iterable[str], accepted_fields: list[str], config_type: str, config_name: str
 ):
     bad_fields = [field for field in fields if field not in accepted_fields]
     if bad_fields:
@@ -357,7 +357,7 @@ def check_config_fields(
         )
 
 
-def flat_params(params: Dict[str, Any]):
+def flat_params(params: dict[str, Any]):
     for param in params.values():
         if isinstance(param, dict):
             yield from flat_params(param)

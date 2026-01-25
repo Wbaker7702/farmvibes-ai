@@ -13,7 +13,7 @@ import threading
 import time
 import traceback
 from multiprocessing.context import ForkServerContext
-from typing import Any, Dict, List, Optional, Tuple, Union, cast
+from typing import Any, cast
 from uuid import UUID
 
 import pebble.concurrent
@@ -24,7 +24,6 @@ from hydra_zen import MISSING, builds, instantiate
 from opentelemetry import trace
 from pebble import ProcessFuture
 from pebble.common import ProcessExpired
-
 from vibe_common.constants import CONTROL_STATUS_PUBSUB, STATUS_PUBSUB_TOPIC
 from vibe_common.dapr import dapr_ready
 from vibe_common.messaging import (
@@ -74,7 +73,7 @@ class OpSignalHandler:
             "ru_oublock": "Block outputs",
         }
 
-    def parse_resources_usage(self, rusages: List[resource.struct_rusage]):
+    def parse_resources_usage(self, rusages: list[resource.struct_rusage]):
         return {
             resource: {
                 "description": description,
@@ -83,7 +82,7 @@ class OpSignalHandler:
             for resource, description in self.resource_description.items()
         }
 
-    def build_log_message(self, signum: int, child_pid: Optional[Tuple[int, int]]) -> str:
+    def build_log_message(self, signum: int, child_pid: tuple[int, int] | None) -> str:
         resource_usages = [resource.getrusage(resource.RUSAGE_SELF)]
 
         if signum == signal.SIGTERM:
@@ -102,7 +101,7 @@ class OpSignalHandler:
 
         return " ".join(msgs_list)
 
-    def get_log_function(self, child_pid: Optional[Tuple[int, int]]):
+    def get_log_function(self, child_pid: tuple[int, int] | None):
         if child_pid:
             _, exit_code = child_pid
             if not os.WIFEXITED(exit_code):
@@ -131,7 +130,7 @@ def run_op(
     spec: OperationSpec,
     input: OpIOType,
     cache_info: CacheInfo,
-) -> Union[OpIOType, traceback.TracebackException]:
+) -> OpIOType | traceback.TracebackException:
     logger = logging.getLogger(f"{__name__}.run_op")
     logger.info(f"Building op {spec.name} to process input {get_input_ids(input)}")
 
@@ -188,7 +187,7 @@ class WorkerMessenger:
         self,
         origin: WorkMessage,
         out: OpIOType,
-        cache_info: Optional[CacheInfo] = None,
+        cache_info: CacheInfo | None = None,
     ) -> None:
         if cache_info is None and not isinstance(origin, CacheInfoExecuteRequestMessage):
             raise ValueError(
@@ -205,7 +204,7 @@ class WorkerMessenger:
         await self.send(WorkMessageBuilder.build_execute_reply(origin.id, cache_info, out))
         self.logger.debug(msg=f"Sent success response for {origin.id}")
 
-    async def send_failure_reply(self, traceparent: str, e: Exception, tb: List[str]) -> None:
+    async def send_failure_reply(self, traceparent: str, e: Exception, tb: list[str]) -> None:
         assert type(e) is not None, "`send_failure_reply` called without an exception to handle"
         reply = WorkMessageBuilder.build_error(
             traceparent,
@@ -223,12 +222,12 @@ class Worker:
     pubsubname: str
     status_topic: str
     control_topic: str
-    current_message: Optional[WorkMessage] = None
+    current_message: WorkMessage | None = None
     shutting_down: bool = False
     child_monitoring_period_s: int = 10
     termination_grace_period_s: int = 2
     state_store: StateStore
-    current_child: Optional[ProcessFuture] = None
+    current_child: ProcessFuture | None = None
     factory_spec: OperationFactoryConfig  # type: ignore
     otel_service_name: str
 
@@ -241,12 +240,12 @@ class Worker:
         port: int = settings.HTTP_APP_PORT,
         pubsubname: str = CONTROL_STATUS_PUBSUB,
         status_topic: str = STATUS_PUBSUB_TOPIC,
-        logdir: Optional[str] = None,
+        logdir: str | None = None,
         max_log_file_bytes: int = MAX_LOG_FILE_BYTES,
         log_backup_count: int = LOG_BACKUP_COUNT,
-        loglevel: Optional[str] = None,
+        loglevel: str | None = None,
         otel_service_name: str = "",
-        **kwargs: Dict[str, Any],
+        **kwargs: dict[str, Any],
     ):
         self.pubsubname = pubsubname
         self.termination_grace_period_s = termination_grace_period_s
@@ -254,7 +253,7 @@ class Worker:
         self.status_topic = status_topic
         self.port = port
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
-        self.logdir: Optional[str] = logdir
+        self.logdir: str | None = logdir
         self.loglevel = loglevel
         self.max_log_file_bytes = max_log_file_bytes
         self.log_backup_count = log_backup_count
@@ -400,7 +399,7 @@ class Worker:
                 self.work_lock.release()
 
         @add_trace
-        def failure_callback(event: v1.Event, e: Exception, tb: List[str]) -> TopicEventResponse:
+        def failure_callback(event: v1.Event, e: Exception, tb: list[str]) -> TopicEventResponse:
             asyncio.run(self.messenger.send_failure_reply(event.id, e, tb))
             return TopicEventResponse("drop")
 
@@ -451,7 +450,7 @@ class Worker:
     @add_trace
     def try_run_op(
         self, spec: OperationSpec, content: CacheInfoExecuteRequestContent, inner_timeout: float
-    ) -> Union[OpIOType, traceback.TracebackException]:
+    ) -> OpIOType | traceback.TracebackException:
         trace.get_current_span().set_attribute("op_name", str(spec.name))
         self.current_child = cast(
             ProcessFuture,
@@ -468,7 +467,7 @@ class Worker:
         self, content: CacheInfoExecuteRequestContent, run_id: UUID, timeout_s: float
     ) -> OpIOType:
         spec = cast(OperationSpec, content.operation_spec)
-        ret: Union[traceback.TracebackException, OpIOType] = traceback.TracebackException(
+        ret: traceback.TracebackException | OpIOType = traceback.TracebackException(
             RuntimeError, RuntimeError(f"Couldn't run op {spec} at all (run id: {run_id})"), None
         )
         self.logger.info(

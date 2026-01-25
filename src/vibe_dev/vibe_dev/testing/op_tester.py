@@ -5,14 +5,14 @@ import json
 import logging
 import os
 import shutil
+from collections.abc import Callable
 from copy import deepcopy
 from tempfile import TemporaryDirectory
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any
 
 from azure.identity import AzureCliCredential
 from hydra_zen import builds
 from pystac.item import Item
-
 from vibe_agent.ops import (
     BaseVibeDict,
     Operation,
@@ -29,28 +29,29 @@ from vibe_agent.storage.asset_management import LocalFileAssetManager
 from vibe_agent.storage.storage import ItemDict, ensure_list
 from vibe_common.schemas import CacheInfo, OperationParser, OpRunId
 from vibe_common.secret_provider import AzureSecretProvider, SecretProvider
-from vibe_core import data
 from vibe_core.data.core_types import BaseVibe
 from vibe_core.data.json_converter import DataclassJSONEncoder
 from vibe_core.data.utils import deserialize_stac, serialize_stac
+
+from vibe_core import data
 
 LOGGER = logging.getLogger(__name__)
 REFERENCE_FILENAME = "reference.json"
 
 
 class FakeStorage(Storage):
-    def store(self, items: List[Item]) -> List[Item]:
+    def store(self, items: list[Item]) -> list[Item]:
         return items
 
-    def retrieve(self, input_item_dicts: List[Item]) -> List[Item]:
+    def retrieve(self, input_item_dicts: list[Item]) -> list[Item]:
         return input_item_dicts
 
-    def retrieve_output_from_input_if_exists(self, input_item: Item) -> Optional[Item]:
+    def retrieve_output_from_input_if_exists(self, input_item: Item) -> Item | None:
         return input_item
 
     async def retrieve_output_from_input_if_exists_async(
         self, cache_info: CacheInfo, **kwargs: Any
-    ) -> Optional[ItemDict]:
+    ) -> ItemDict | None:
         raise NotImplementedError
 
     def remove(self, op_run_id: OpRunId):
@@ -64,13 +65,13 @@ class OpTester:
         self.fake_storage = FakeStorage(self.asset_manager)
         self.spec = OperationParser.parse(path_to_config)
 
-    def run(self, **input_dict: Union[BaseVibe, List[BaseVibe]]) -> BaseVibeDict:
+    def run(self, **input_dict: BaseVibe | list[BaseVibe]) -> BaseVibeDict:
         self.op = OperationFactory(
             self.fake_storage, AzureSecretProvider(credential=AzureCliCredential())
         ).build(self.spec)
         return self.op.callback(**input_dict)
 
-    def update_parameters(self, parameters: Dict[str, Any]):
+    def update_parameters(self, parameters: dict[str, Any]):
         self.spec.parameters.update(parameters)
 
     def __del__(self):
@@ -102,7 +103,7 @@ class ReferenceSaver(Operation):
     def _get_ref_path(self) -> str:
         return os.path.join(self.root_dir, self.name, REFERENCE_FILENAME)
 
-    def _get_reference(self) -> List[Any]:
+    def _get_reference(self) -> list[Any]:
         ref_path = self._get_ref_path()
         if os.path.exists(ref_path):
             with open(ref_path) as f:
@@ -192,7 +193,7 @@ class ReferenceRetriever:
         self.root_dir = root_dir
         self.converter = data.StacConverter()
 
-    def retrieve_assets(self, items: Union[List[Item], Item]):
+    def retrieve_assets(self, items: list[Item] | Item):
         item: Item
         for item in ensure_list(items):
             for asset in item.assets.values():
@@ -207,7 +208,7 @@ class ReferenceRetriever:
     def to_terravibes(self, item_dict: ItemDict) -> BaseVibeDict:
         return {k: self.converter.from_stac_item(v) for k, v in item_dict.items()}
 
-    def retrieve(self, op_name: str) -> List[List[BaseVibeDict]]:
+    def retrieve(self, op_name: str) -> list[list[BaseVibeDict]]:
         op_dir = os.path.join(self.root_dir, op_name)
         with open(os.path.join(op_dir, REFERENCE_FILENAME)) as f:
             pairs = json.load(f)

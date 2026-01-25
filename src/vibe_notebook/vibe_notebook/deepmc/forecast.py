@@ -2,13 +2,12 @@
 # Licensed under the MIT License.
 
 from datetime import datetime, timedelta
-from typing import Any, Dict, List, Tuple, cast
+from typing import Any, cast
 
 import numpy as np
 import pandas as pd
 from IPython.display import clear_output
 from shapely.geometry import Point
-
 from vibe_core.client import FarmvibesAiClient, get_default_vibe_client
 from vibe_core.datamodel import RunConfig, RunConfigUser, SpatioTemporalJson
 
@@ -18,8 +17,8 @@ class Forecast:
         self,
         workflow_name: str,
         geometry: Point,
-        time_range: Tuple[datetime, datetime],
-        parameters: List[Dict[str, str]],
+        time_range: tuple[datetime, datetime],
+        parameters: list[dict[str, str]],
         date_column: str = "date",
     ):
         self.client: FarmvibesAiClient = get_default_vibe_client()
@@ -57,7 +56,7 @@ class Forecast:
 
         return run_metadata_list
 
-    def get_run_status(self, run_list: List[Dict[str, str]]):
+    def get_run_status(self, run_list: list[dict[str, str]]):
         clear_output(wait=True)
         out = []
         for run_item in run_list:
@@ -76,8 +75,8 @@ class Forecast:
     def get_all_assets(self, details: RunConfigUser):
         asset_files = []
         output = details.output["weather_forecast"]
-        record: Dict[str, Any]
-        for record in cast(List[Dict[str, Any]], output):
+        record: dict[str, Any]
+        for record in cast(list[dict[str, Any]], output):
             for value in record["assets"].values():
                 asset_files.append(value["href"])
         df_assets = [pd.read_csv(f, index_col=False) for f in asset_files]
@@ -85,7 +84,7 @@ class Forecast:
         df_out = self.clean_forecast_data(forecast_df=df_out, run_details=details)
         return df_out
 
-    def get_downloaded_data(self, run_list: List[Dict[str, str]], offset_hours: int = 0):
+    def get_downloaded_data(self, run_list: list[dict[str, str]], offset_hours: int = 0):
         """
         check the download status. If status is done, fetch the downloaded data
         """

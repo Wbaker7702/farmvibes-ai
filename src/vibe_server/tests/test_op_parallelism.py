@@ -1,12 +1,12 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
-from typing import Any, Awaitable, Callable, Dict, List, NamedTuple, cast
+from collections.abc import Awaitable, Callable
+from typing import Any, NamedTuple, cast
 from unittest.mock import MagicMock, patch
 from uuid import UUID, uuid4
 
 import pytest
-
 from vibe_core.data.core_types import DataVibe, OpIOType
 from vibe_server.workflow.runner.runner import OpParallelism
 from vibe_server.workflow.workflow import EdgeLabel, EdgeType, GraphNodeType, InputFanOut
@@ -15,7 +15,7 @@ from vibe_server.workflow.workflow import EdgeLabel, EdgeType, GraphNodeType, In
 class OpSpecMock:
     def __init__(self, inputs: OpIOType):
         self.inputs_spec = {
-            name: List[DataVibe] if isinstance(data, list) else DataVibe
+            name: list[DataVibe] if isinstance(data, list) else DataVibe
             for name, data in inputs.items()
         }
 
@@ -26,7 +26,7 @@ class NodeMock(NamedTuple):
 
 
 @pytest.fixture
-def merge_input() -> List[OpIOType]:
+def merge_input() -> list[OpIOType]:
     return [{"something": [{"int": i}]} for i in range(10)]
 
 
@@ -35,7 +35,7 @@ def exploder_input() -> OpIOType:
     return {"to": [{"something": i} for i in range(10)], "other": {"another": "thing"}}
 
 
-def test_parallelism_merges(merge_input: List[Dict[str, Any]]):
+def test_parallelism_merges(merge_input: list[dict[str, Any]]):
     the_edge = EdgeLabel("from", "to", EdgeType.scatter)
     none = cast(Callable[[GraphNodeType, OpIOType, UUID, int], Awaitable[OpIOType]], None)
     parallelism = OpParallelism([the_edge], cast(GraphNodeType, None), none)

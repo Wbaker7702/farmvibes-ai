@@ -5,18 +5,18 @@ import asyncio
 import asyncio.queues
 import logging
 from argparse import ArgumentParser
+from collections.abc import Callable
 from copy import copy
 from dataclasses import asdict
 from datetime import datetime
 from functools import partial
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, cast
+from typing import Any, cast
 from uuid import UUID
 
 import debugpy
 from cloudevents.sdk.event import v1
 from dapr.conf import settings
 from opentelemetry import trace
-
 from vibe_common.constants import (
     CACHE_PUBSUB_TOPIC,
     CONTROL_STATUS_PUBSUB,
@@ -51,7 +51,7 @@ from .workflow.runner.task_io_handler import WorkflowIOHandler
 from .workflow.spec_parser import WorkflowParser
 from .workflow.workflow import Workflow, get_workflow_dir
 
-Updates = Tuple[bool, List[str]]
+Updates = tuple[bool, list[str]]
 
 
 class WorkflowStateUpdate(WorkflowCallback):
@@ -82,8 +82,8 @@ class WorkflowStateUpdate(WorkflowCallback):
 
     def __init__(self, workflowRunId: UUID):
         self.run_id = workflowRunId
-        self.wf_cache: Dict[str, Any] = {}
-        self.task_cache: Dict[str, Any] = {}
+        self.wf_cache: dict[str, Any] = {}
+        self.task_cache: dict[str, Any] = {}
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
         self.statestore = StateStore()
         self.update_lock = asyncio.Lock()
@@ -109,7 +109,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         self.wf_cache["details"] = cache["details"]
         self._cache_init = True
 
-    def create_workflow(self, tasks: List[str]) -> Updates:
+    def create_workflow(self, tasks: list[str]) -> Updates:
         # Workflow start time is set when we start running the graph
         self.wf_cache["details"]["start_time"] = datetime.now()
         self.wf_cache["tasks"] = tasks
@@ -174,7 +174,7 @@ class WorkflowStateUpdate(WorkflowCallback):
     def pend_subtask(self, task: str, subtask_idx: int) -> Updates:
         return self._propagate_up(self._update_pending_change, task, subtask_idx)
 
-    def _combine_children_status(self, children_status: Set[RunStatus]) -> RunStatus:
+    def _combine_children_status(self, children_status: set[RunStatus]) -> RunStatus:
         for status in (RunStatus.running, RunStatus.queued, RunStatus.pending):
             if status in children_status:
                 new_status = status
@@ -186,17 +186,17 @@ class WorkflowStateUpdate(WorkflowCallback):
         return new_status
 
     def _combine_children_time(
-        self, children_start: List[Optional[datetime]], children_end: List[Optional[datetime]]
-    ) -> Tuple[Optional[datetime], Optional[datetime]]:
+        self, children_start: list[datetime | None], children_end: list[datetime | None]
+    ) -> tuple[datetime | None, datetime | None]:
         children_start = [i for i in children_start if i is not None]
         if not children_start:
             start_time = None
         else:
-            start_time = min(cast(List[datetime], children_start))
+            start_time = min(cast(list[datetime], children_start))
         if any(i is None for i in children_end):
             end_time = None
         else:
-            end_time = max(cast(List[datetime], children_end))
+            end_time = max(cast(list[datetime], children_end))
         return start_time, end_time
 
     def _update_task_status(self, task: str) -> bool:
@@ -232,7 +232,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         return False
 
     def _propagate_up(
-        self, fun: Callable[[Optional[str], Optional[int]], bool], task: str, subtask_idx: int
+        self, fun: Callable[[str | None, int | None], bool], task: str, subtask_idx: int
     ) -> Updates:
         subtask_updated = fun(task, subtask_idx)
         if not subtask_updated:
@@ -242,7 +242,7 @@ class WorkflowStateUpdate(WorkflowCallback):
             return False, [task]
         return self._update_workflow_status(), [task]
 
-    def _propagate_down(self, fun: Callable[[Optional[str], Optional[int]], bool]) -> Updates:
+    def _propagate_down(self, fun: Callable[[str | None, int | None], bool]) -> Updates:
         wf_updated = fun(None, None)
         updated_tasks = []
         for task, task_cache in self.task_cache.items():
@@ -256,8 +256,8 @@ class WorkflowStateUpdate(WorkflowCallback):
         return wf_updated, updated_tasks
 
     def _get_cache(
-        self, task: Optional[str], subtask_idx: Optional[int]
-    ) -> Tuple[Dict[str, Any], str]:
+        self, task: str | None, subtask_idx: int | None
+    ) -> tuple[dict[str, Any], str]:
         if task is None:
             return self.wf_cache["details"], "workflow"
         if subtask_idx is None:
@@ -272,7 +272,7 @@ class WorkflowStateUpdate(WorkflowCallback):
             f"task {task} (subtask {subtask_idx})",
         )
 
-    def _update_pending_change(self, task: Optional[str], subtask_idx: Optional[int]) -> bool:
+    def _update_pending_change(self, task: str | None, subtask_idx: int | None) -> bool:
         cache, name = self._get_cache(task, subtask_idx)
         if RunStatus.finished(cache["status"]):
             return False
@@ -280,7 +280,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         self.logger.info(f"Changed {name} status to {RunStatus.pending}. (run id: {self.run_id})")
         return True
 
-    def _update_queued_change(self, task: Optional[str], subtask_idx: Optional[int]) -> bool:
+    def _update_queued_change(self, task: str | None, subtask_idx: int | None) -> bool:
         cache, name = self._get_cache(task, subtask_idx)
         if RunStatus.finished(cache["status"]):
             return False
@@ -290,7 +290,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         self.logger.info(f"Changed {name} status to {RunStatus.queued}. (run id: {self.run_id})")
         return True
 
-    def _update_start_change(self, task: Optional[str], subtask_idx: Optional[int]) -> bool:
+    def _update_start_change(self, task: str | None, subtask_idx: int | None) -> bool:
         cache, name = self._get_cache(task, subtask_idx)
         if RunStatus.finished(cache["status"]) or cache["status"] == RunStatus.running:
             return False
@@ -301,7 +301,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         return True
 
     def _update_finish_change(
-        self, task: Optional[str], subtask_idx: Optional[int], cancelled: bool, reason: str
+        self, task: str | None, subtask_idx: int | None, cancelled: bool, reason: str
     ) -> bool:
         cache, name = self._get_cache(task, subtask_idx)
         if RunStatus.finished(cache["status"]):
@@ -323,7 +323,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         return True
 
     def _update_failure_change(
-        self, task: Optional[str], subtask_idx: Optional[int], reason: str
+        self, task: str | None, subtask_idx: int | None, reason: str
     ) -> bool:
         cache, name = self._get_cache(task, subtask_idx)
         if RunStatus.finished(cache["status"]):
@@ -344,7 +344,7 @@ class WorkflowStateUpdate(WorkflowCallback):
         update_fun = self.wf_change_to_update[change]
         return update_fun(**kwargs)
 
-    async def commit_cache_for(self, update_workflow: bool, tasks: List[str]) -> None:
+    async def commit_cache_for(self, update_workflow: bool, tasks: list[str]) -> None:
         # We are not deserializing run data into a RunConfig object because this breaks *something*
         # We do not deserialize the cache into RunDetails for the same reason
         operations = [
@@ -377,12 +377,12 @@ class WorkflowStateUpdate(WorkflowCallback):
 
 
 class WorkflowRunManager:
-    inqueues: Dict[str, "asyncio.queues.Queue[WorkMessage]"]
-    runner: Optional[WorkflowRunner]
+    inqueues: dict[str, "asyncio.queues.Queue[WorkMessage]"]
+    runner: WorkflowRunner | None
 
     def __init__(
         self,
-        inqueues: Dict[str, "asyncio.queues.Queue[WorkMessage]"],
+        inqueues: dict[str, "asyncio.queues.Queue[WorkMessage]"],
         message: WorkflowExecutionMessage,
         pubsubname: str,
         source: str,
@@ -390,7 +390,7 @@ class WorkflowRunManager:
         ops_dir: str = DEFAULT_OPS_DIR,
         workflows_dir: str = get_workflow_dir(),
         *args: Any,
-        **kwargs: Dict[str, Any],
+        **kwargs: dict[str, Any],
     ):
         self.message = message
         self.inqueues = inqueues
@@ -492,7 +492,7 @@ async def update_workflow(
     run_id: str,
     statestore: StateStore,
     new_status: RunStatus,
-    reason: Optional[str] = None,
+    reason: str | None = None,
     dont_update: Callable[[RunStatus], bool] = RunStatus.finished,
 ) -> None:
     run_data = await statestore.retrieve(run_id)
@@ -508,11 +508,11 @@ async def update_workflow(
 
 class Orchestrator:
     app: App
-    inqueues: Dict[str, "asyncio.queues.Queue[WorkMessage]"]
+    inqueues: dict[str, "asyncio.queues.Queue[WorkMessage]"]
     pubsubname: str
     cache_topic: str
     new_workflow_topic: str
-    _workflow_management_tasks: Dict[UUID, WorkflowRunManager]
+    _workflow_management_tasks: dict[UUID, WorkflowRunManager]
     ops_dir: str
     workflows_dir: str
 
@@ -538,7 +538,7 @@ class Orchestrator:
         self.inqueues = {}
         self.statestore = StateStore()
         self.logger = logging.getLogger(f"{__name__}.{self.__class__.__name__}")
-        self._workflow_management_tasks: Dict[UUID, WorkflowRunManager] = {}
+        self._workflow_management_tasks: dict[UUID, WorkflowRunManager] = {}
         self.ops_dir = ops_dir
         self.workflows_dir = workflows_dir
 
@@ -662,7 +662,7 @@ class Orchestrator:
         await self.update_workflow_if_not_finished(run_id, reason, RunStatus.failed)
 
     async def _failure_callback(
-        self, event: v1.Event, e: Exception, traceback: List[str]
+        self, event: v1.Event, e: Exception, traceback: list[str]
     ) -> TopicEventResponse:
         run_id = str(run_id_from_traceparent(event.id))
         await self.fail_workflow(
@@ -687,7 +687,7 @@ class Orchestrator:
         resume_call = self._resume_workflows()
         await asyncio.gather(server_task, resume_call)
 
-    async def get_unfinished_workflows(self) -> List[RunConfig]:
+    async def get_unfinished_workflows(self) -> list[RunConfig]:
         keys = []
         try:
             keys = await self.statestore.retrieve(RUNS_KEY)
@@ -695,7 +695,7 @@ class Orchestrator:
             await self.statestore.store(RUNS_KEY, [])
 
         all_runs = cast(
-            List[RunConfig], [RunConfig(**r) for r in await self.statestore.retrieve_bulk(keys)]
+            list[RunConfig], [RunConfig(**r) for r in await self.statestore.retrieve_bulk(keys)]
         )
         return [r for r in all_runs if not RunStatus.finished(r.details.status)]
 

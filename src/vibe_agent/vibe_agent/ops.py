@@ -5,14 +5,12 @@ import importlib.util
 import inspect
 import logging
 import os
+from collections.abc import Callable
 from importlib.abc import Loader
-from typing import Any, Callable, Dict, List, Optional, Union
+from typing import Any
 
 from azure.cosmos.exceptions import CosmosResourceExistsError
 from hydra_zen import builds
-
-from vibe_agent.ops_helper import OpIOConverter
-from vibe_agent.storage.local_storage import LocalResourceExistsError
 from vibe_common.schemas import (
     CacheInfo,
     EntryPointDict,
@@ -22,8 +20,11 @@ from vibe_common.schemas import (
     OpResolvedDependencies,
 )
 from vibe_common.secret_provider import SecretProvider, SecretProviderConfig
-from vibe_core import data
 from vibe_core.data.core_types import BaseVibeDict, InnerIOType, OpIOType, TypeDictVibe
+
+from vibe_agent.ops_helper import OpIOConverter
+from vibe_agent.storage.local_storage import LocalResourceExistsError
+from vibe_core import data
 
 from .storage import Storage, StorageConfig
 
@@ -62,7 +63,7 @@ class Operation:
                 f"Operation {name} has input and output with conflicting names {intersection}"
             )
 
-    def _fetch_from_cache(self, cache_info: CacheInfo) -> Optional[OpIOType]:
+    def _fetch_from_cache(self, cache_info: CacheInfo) -> OpIOType | None:
         """
         Try to fetch output from the cache, returns `None` if no output is found
         """
@@ -157,7 +158,7 @@ class CallableBuilder:
         self,
         op_root_folder: str,
         entrypoint: EntryPointDict,
-        parameters: Dict[str, Any],
+        parameters: dict[str, Any],
     ) -> Callable[[Any], Any]:
         self.logger.debug(f"Building callable builder for {entrypoint}")
         callable_builder = self._resolve_callable(
@@ -188,7 +189,7 @@ class OperationDependencyResolver:
                 ) from e
         return output
 
-    def _resolve_params(self, op_spec: OperationSpec, params_to_resolve: List[str]):
+    def _resolve_params(self, op_spec: OperationSpec, params_to_resolve: list[str]):
         return {param_name: op_spec.parameters[param_name] for param_name in params_to_resolve}
 
 
@@ -207,12 +208,12 @@ class OperationFactory:
 
         self.dependency_resolver = OperationDependencyResolver()
 
-    def build(self, op_definition: Union[str, OperationSpec]) -> Operation:
+    def build(self, op_definition: str | OperationSpec) -> Operation:
         if isinstance(op_definition, str):
             return self._build_impl(OperationParser.parse(op_definition))
         return self._build_impl(op_definition)
 
-    def resolve_secrets(self, parameters: Dict[str, Any]) -> Dict[str, Any]:
+    def resolve_secrets(self, parameters: dict[str, Any]) -> dict[str, Any]:
         return {k: self.secret_provider.resolve(v) for k, v in parameters.items()}
 
     def _build_impl(self, op_config: OperationSpec) -> Operation:

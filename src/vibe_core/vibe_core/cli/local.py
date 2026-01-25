@@ -5,7 +5,7 @@ import argparse
 import codecs
 import os
 import shutil
-from typing import Any, Dict, Optional, Tuple
+from typing import Any
 
 from vibe_core.cli.constants import (
     AZURE_CR_DOMAIN,
@@ -40,7 +40,7 @@ REGISTRY_PORT = 5000
 OLD_DEFAULT_CLUSTER_NAME = "farmvibes-ai"
 
 
-def find_redis_master(kubectl: KubectlWrapper) -> Tuple[str, ...]:
+def find_redis_master(kubectl: KubectlWrapper) -> tuple[str, ...]:
     pods = kubectl.list_pods()
     redis_master_pod = ""
     for pod in pods["items"]:
@@ -235,8 +235,8 @@ def setup(
     username: str = "",
     password: str = "",
     log_level: str = FARMVIBES_AI_LOG_LEVEL,
-    max_log_file_bytes: Optional[int] = None,
-    log_backup_count: Optional[int] = None,
+    max_log_file_bytes: int | None = None,
+    log_backup_count: int | None = None,
     image_tag: str = DEFAULT_IMAGE_TAG,
     image_prefix: str = DEFAULT_IMAGE_PREFIX,
     data_path: str = "",
@@ -427,7 +427,7 @@ def get_service_from_ingress_loadbalancer(os_artifacts: OSArtifacts, cluster_nam
         return f"http://{ip}" + (f":{port}" if port != "80" else "")
 
 
-def write_service_url(os_artifacts: OSArtifacts, cluster: Dict[str, Any]):
+def write_service_url(os_artifacts: OSArtifacts, cluster: dict[str, Any]):
     service_url = ""
     for node in cluster["nodes"]:
         if node["role"].lower() == "loadbalancer":

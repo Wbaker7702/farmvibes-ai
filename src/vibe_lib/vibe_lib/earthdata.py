@@ -8,18 +8,17 @@ Interact with NASA's EarthData platform's API
 import logging
 import math
 from datetime import datetime
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any
 
 import requests
 from requests.exceptions import HTTPError
 from shapely import geometry as shpg
 from shapely import ops as shpo
 from shapely.geometry.base import BaseGeometry
-
 from vibe_core.data.core_types import BBox
 
 
-def format_geometry(geometry: Union[shpg.Polygon, shpg.MultiPolygon]) -> List[str]:
+def format_geometry(geometry: shpg.Polygon | shpg.MultiPolygon) -> list[str]:
     def format_poly(poly: shpg.Polygon):
         # Make sure it is a 2D geometry, and buffer 0 to make it more well-behaved
         # Orient to have the exterior go counter-clockwise
@@ -36,7 +35,7 @@ def format_geometry(geometry: Union[shpg.Polygon, shpg.MultiPolygon]) -> List[st
 
 class EarthDataAPI:
     url: str = "https://cmr.earthdata.nasa.gov/search/granules.json"
-    concept_ids: Dict[str, str] = {
+    concept_ids: dict[str, str] = {
         "GEDI01_B.002": "C1908344278-LPDAAC_ECS",
         "GEDI02_A.002": "C1908348134-LPDAAC_ECS",
         "GEDI02_B.002": "C1908350066-LPDAAC_ECS",
@@ -52,23 +51,23 @@ class EarthDataAPI:
     def _get_payload(
         self,
         *,
-        geometry: Optional[BaseGeometry],
-        bbox: Optional[BBox],
-        time_range: Optional[Tuple[datetime, datetime]],
-        id: Optional[str],
+        geometry: BaseGeometry | None,
+        bbox: BBox | None,
+        time_range: tuple[datetime, datetime] | None,
+        id: str | None,
     ):
         """
         Build query parameters
         """
         # Format time range
-        payload: Dict[str, Any] = {
+        payload: dict[str, Any] = {
             "provider": self.provider,
             "concept_id": self.concept_ids[self.processing_level],
             "page_size": self.page_size,
         }
         if time_range is not None:
             fmt_tr = ",".join(
-                (t.astimezone().isoformat().replace("+00:00", "Z") for t in time_range)
+                t.astimezone().isoformat().replace("+00:00", "Z") for t in time_range
             )
             payload["temporal"] = fmt_tr
         # Format spatial query
@@ -85,11 +84,11 @@ class EarthDataAPI:
     def query(
         self,
         *,
-        geometry: Optional[BaseGeometry] = None,
-        bbox: Optional[BBox] = None,
-        time_range: Optional[Tuple[datetime, datetime]] = None,
-        id: Optional[str] = None,
-    ) -> List[Dict[str, Any]]:
+        geometry: BaseGeometry | None = None,
+        bbox: BBox | None = None,
+        time_range: tuple[datetime, datetime] | None = None,
+        id: str | None = None,
+    ) -> list[dict[str, Any]]:
         items = []
         max_pages = math.ceil(self.max_items / self.page_size)
         # Go to max_pages + 1 in case we have the maximum number of items possible

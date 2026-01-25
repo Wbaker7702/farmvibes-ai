@@ -3,24 +3,22 @@
 
 import hashlib
 from datetime import datetime
-from typing import List, Tuple
 
 import shapely.geometry as shpg
 from pystac.item import Item
-
 from vibe_core.file_downloader import verify_url
 
 
 class ClimatologyLabCollection:
-    asset_keys: List[str]
+    asset_keys: list[str]
     download_url: str
-    geometry_box: Tuple[float, float, float, float]
+    geometry_box: tuple[float, float, float, float]
 
     def check_url_variable_year(self, variable: str, year: int) -> bool:
         url = self.download_url.format(variable, year)
         return verify_url(url)
 
-    def query(self, variable: str, time_range: Tuple[datetime, datetime]) -> List[Item]:
+    def query(self, variable: str, time_range: tuple[datetime, datetime]) -> list[Item]:
         start_date, end_date = time_range
         year_range = range(start_date.year, end_date.year + 1)
 
@@ -46,7 +44,7 @@ class ClimatologyLabCollection:
 
 
 class TerraClimateCollection(ClimatologyLabCollection):
-    asset_keys: List[str] = [
+    asset_keys: list[str] = [
         "aet",
         "def",
         "pet",
@@ -68,7 +66,7 @@ class TerraClimateCollection(ClimatologyLabCollection):
 
 
 class GridMETCollection(ClimatologyLabCollection):
-    asset_keys: List[str] = [
+    asset_keys: list[str] = [
         "bi",
         "erc",
         "etr",

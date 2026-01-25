@@ -4,14 +4,15 @@
 
 
 from collections import defaultdict
+from collections.abc import Callable, Iterable, Iterator
 from enum import IntEnum
-from typing import Callable, Dict, Generic, Iterable, Iterator, List, Set, Tuple, TypeVar
+from typing import Generic, TypeVar
 from warnings import warn
 
 T = TypeVar("T")
 V = TypeVar("V")
-Edge = Tuple[T, T, V]
-Adjacency = Set[Tuple[T, V]]
+Edge = tuple[T, T, V]
+Adjacency = set[tuple[T, V]]
 
 
 class VisitStatus(IntEnum):
@@ -21,7 +22,7 @@ class VisitStatus(IntEnum):
 
 
 class Graph(Generic[T, V]):
-    adjacency_list: Dict[T, Adjacency[T, V]]
+    adjacency_list: dict[T, Adjacency[T, V]]
 
     def __init__(self):
         self.adjacency_list = {}
@@ -49,25 +50,25 @@ class Graph(Generic[T, V]):
         self.adjacency_list[edge[0]].add((edge[1], new_label))
 
     @property
-    def nodes(self) -> List[T]:
+    def nodes(self) -> list[T]:
         return list(self.adjacency_list.keys())
 
     @property
-    def edges(self) -> List[Edge[T, V]]:
+    def edges(self) -> list[Edge[T, V]]:
         return [
             (origin, destination[0], destination[1])
             for origin, destinations in self.adjacency_list.items()
             for destination in destinations
         ]
 
-    def neighbors(self, vertex: T) -> Set[T]:
+    def neighbors(self, vertex: T) -> set[T]:
         return set(e[0] for e in self.adjacency_list[vertex])
 
     def edges_from(self, vertex: T) -> Iterable[Edge[T, V]]:
         return [(vertex, *dst) for dst in self.adjacency_list[vertex]]
 
     def zero_in_degree_nodes(self) -> Iterable[T]:
-        in_degrees: Dict[T, int] = {k: 0 for k in self.adjacency_list}
+        in_degrees: dict[T, int] = {k: 0 for k in self.adjacency_list}
         for destinations in self.adjacency_list.values():
             for destination in destinations:
                 in_degrees[destination[0]] += 1
@@ -76,7 +77,7 @@ class Graph(Generic[T, V]):
     def _dfs_impl(
         self,
         vertex: T,
-        visited: Dict[T, Tuple[VisitStatus, int]],
+        visited: dict[T, tuple[VisitStatus, int]],
         level: int = 0,
         visit: Callable[[int, T, VisitStatus], None] = lambda i, v, s: None,
     ) -> None:
@@ -112,13 +113,13 @@ class Graph(Generic[T, V]):
                 return True
             raise
 
-    def topological_sort(self) -> Iterable[List[T]]:
+    def topological_sort(self) -> Iterable[list[T]]:
         """Performs topological sort in a graph.
 
         Returns an iterable for all connected components. Raises exception if
         the graph has a cycle.
         """
-        visited: Dict[T, Tuple[VisitStatus, int]] = {k: (VisitStatus.new, 0) for k in self.nodes}
+        visited: dict[T, tuple[VisitStatus, int]] = {k: (VisitStatus.new, 0) for k in self.nodes}
 
         def visit(level: int, vertex: T, status: VisitStatus):
             visited[vertex] = status, level
@@ -135,10 +136,10 @@ class Graph(Generic[T, V]):
                 "disconnected components in the graph."
             )
 
-        ordering: Dict[int, List[T]] = defaultdict(list)
+        ordering: dict[int, list[T]] = defaultdict(list)
         for node, (_, level) in visited.items():
             ordering[level].append(node)
         return (ordering[k] for k in sorted(ordering.keys()))
 
-    def __iter__(self) -> Iterator[List[T]]:
+    def __iter__(self) -> Iterator[list[T]]:
         return (v for v in self.topological_sort())

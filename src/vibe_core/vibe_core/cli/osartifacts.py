@@ -15,7 +15,7 @@ from abc import ABC, abstractmethod
 from contextlib import contextmanager
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, NamedTuple, Optional
+from typing import NamedTuple
 
 import pkg_resources
 import requests
@@ -50,10 +50,10 @@ class Dependency:
     install_instructions: str
     type: InstallType
     version_argument: str = "--version"
-    version_regex: Optional[str] = MAJOR_MINOR_PATCH_REGEX
-    minimum_version: Optional[str] = None
-    maximum_version: Optional[str] = None
-    upgrade_command: Optional[str] = None
+    version_regex: str | None = MAJOR_MINOR_PATCH_REGEX
+    minimum_version: str | None = None
+    maximum_version: str | None = None
+    upgrade_command: str | None = None
 
 
 class Urls(NamedTuple):
@@ -64,7 +64,7 @@ class Urls(NamedTuple):
 
 class OSArtifacts:
     TERRAFORM_FOLDER_NAME = "terraform_state"
-    REQUIRED_TOOLS: Dict[str, Dependency] = {
+    REQUIRED_TOOLS: dict[str, Dependency] = {
         "az": Dependency(
             "az",
             "https://learn.microsoft.com/en-us/cli/azure/install-azure-cli",
@@ -133,7 +133,7 @@ class OSArtifacts:
             [str(full_path)] + shlex.split(dependency.version_argument), universal_newlines=True
         )
         if dependency.version_regex is not None:
-            versions: List[str] = re.findall(dependency.version_regex, version)
+            versions: list[str] = re.findall(dependency.version_regex, version)
             if not versions:
                 msg = f"Could not find version of {dependency.name}"
                 log(msg, level="error")
@@ -256,7 +256,7 @@ class OSArtifacts:
         return az or "not found"
 
     def _binary(self, name: str) -> str:
-        base = str((pathlib.Path(self.config_dir) / name))
+        base = str(pathlib.Path(self.config_dir) / name)
         fallback = base if platform.system() != "Windows" else f"{base}.exe"
         candidate = shutil.which(name)
         if not candidate:
@@ -297,7 +297,7 @@ class OSArtifacts:
         return self._binary("terraform")
 
     def config_file(self, file_name: str) -> str:
-        return str((pathlib.Path(self.config_dir) / file_name))
+        return str(pathlib.Path(self.config_dir) / file_name)
 
     @property
     def terraform_directory(self) -> str:
@@ -442,7 +442,7 @@ class OSArtifacts:
             self.set_kube_context(current_context)
 
     def set_kube_context(self, context: str) -> None:
-        log("Setting kubectl context to {}".format(context), level="debug")
+        log(f"Setting kubectl context to {context}", level="debug")
         cmd = [self.kubectl, "config", "use-context", context]
         error = f"Couldn't set kubectl context {context}"
         execute_cmd(cmd, True, False, error, capture_output=False, subprocess_log_level="debug")
@@ -456,7 +456,7 @@ class OSArtifacts:
 
 
 class Installer(ABC):
-    def __init__(self, config_dir: Optional[pathlib.Path]) -> None:
+    def __init__(self, config_dir: pathlib.Path | None) -> None:
         self.config_dir = config_dir
 
     def install(self) -> None:

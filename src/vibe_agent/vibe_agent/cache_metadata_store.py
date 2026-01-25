@@ -2,14 +2,13 @@
 # Licensed under the MIT License.
 
 import logging
-from typing import Dict, Protocol, Set
+from typing import Protocol
 
 from hydra_zen import builds
 from redis.asyncio import Redis
 from redis.asyncio.retry import Retry as RedisRetry
 from redis.backoff import DEFAULT_BASE, DEFAULT_CAP, ExponentialBackoff  # type: ignore
 from redis.exceptions import BusyLoadingError, ConnectionError, TimeoutError
-
 from vibe_common.schemas import OpRunId
 from vibe_common.secret_provider import retrieve_dapr_secret
 
@@ -20,21 +19,21 @@ class CacheMetadataStoreProtocol(Protocol):
     the relationships of the data (i.e. workflow runs, operation runs and assets) in the cache.
     """
 
-    async def store_references(self, run_id: str, op_run_id: OpRunId, assets: Set[str]) -> None: ...
+    async def store_references(self, run_id: str, op_run_id: OpRunId, assets: set[str]) -> None: ...
 
-    async def get_run_ops(self, run_id: str) -> Set[OpRunId]: ...
+    async def get_run_ops(self, run_id: str) -> set[OpRunId]: ...
 
-    async def get_op_workflow_runs(self, op_ref: OpRunId) -> Set[str]: ...
+    async def get_op_workflow_runs(self, op_ref: OpRunId) -> set[str]: ...
 
-    async def get_op_assets(self, op_ref: OpRunId) -> Set[str]: ...
+    async def get_op_assets(self, op_ref: OpRunId) -> set[str]: ...
 
-    async def get_assets_refs(self, asset_ids: Set[str]) -> Dict[str, Set[OpRunId]]: ...
+    async def get_assets_refs(self, asset_ids: set[str]) -> dict[str, set[OpRunId]]: ...
 
     async def remove_workflow_op_refs(
         self, workflow_run_id: str, op_run_ref: OpRunId
-    ) -> Set[str]: ...
+    ) -> set[str]: ...
 
-    async def remove_op_asset_refs(self, op_run_ref: OpRunId, asset_ids: Set[str]) -> None: ...
+    async def remove_op_asset_refs(self, op_run_ref: OpRunId, asset_ids: set[str]) -> None: ...
 
 
 class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
@@ -81,7 +80,7 @@ class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
         op_name, op_hash = op_run_ref_str.split(self._key_delimiter)
         return OpRunId(name=op_name, hash=op_hash)
 
-    async def store_references(self, run_id: str, op_run_id: OpRunId, assets: Set[str]) -> None:
+    async def store_references(self, run_id: str, op_run_id: OpRunId, assets: set[str]) -> None:
         # TODO: is a new client needed for every operation or can we intiate in init and reuse?
         redis_client = await self._get_redis_client()
 
@@ -115,7 +114,7 @@ class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
         finally:
             await redis_client.close()
 
-    async def get_run_ops(self, run_id: str) -> Set[OpRunId]:
+    async def get_run_ops(self, run_id: str) -> set[OpRunId]:
         """
         Given a workflow run_id, return the set of op run references associated with that workflow
         run as strings in the format "{op_name}:{op_hash}".
@@ -133,7 +132,7 @@ class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
         finally:
             await redis_client.close()
 
-    async def get_op_workflow_runs(self, op_run_id: OpRunId) -> Set[str]:
+    async def get_op_workflow_runs(self, op_run_id: OpRunId) -> set[str]:
         """
         Given an op run reference, return the set of workflow run ids associated with the op run.
 
@@ -150,7 +149,7 @@ class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
         finally:
             await redis_client.close()
 
-    async def get_op_assets(self, op_ref: OpRunId) -> Set[str]:
+    async def get_op_assets(self, op_ref: OpRunId) -> set[str]:
         """
         Given an op run reference, return the set of asset ids associated with the op run.
 
@@ -167,7 +166,7 @@ class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
         finally:
             await redis_client.close()
 
-    async def get_assets_refs(self, asset_ids: Set[str]) -> Dict[str, Set[OpRunId]]:
+    async def get_assets_refs(self, asset_ids: set[str]) -> dict[str, set[OpRunId]]:
         """
         Given a list of asset ids, return the set of op run references associated with each asset.
 
@@ -221,7 +220,7 @@ class RedisCacheMetadataStore(CacheMetadataStoreProtocol):
         finally:
             await redis_client.close()
 
-    async def remove_op_asset_refs(self, op_run_id: OpRunId, asset_ids: Set[str]) -> None:
+    async def remove_op_asset_refs(self, op_run_id: OpRunId, asset_ids: set[str]) -> None:
         # TODO: the following commands could likely be more efficiently performed by invoking a Lua
         # script that retrieves the op run, iterates through all of the assets ids and removes the
         # asset --> op references and then deletes the op key as well

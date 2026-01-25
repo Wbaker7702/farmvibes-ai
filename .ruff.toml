@@ -3,8 +3,8 @@ line-length = 100
 extend-include = ["*.ipynb"]
 
 [lint]
-select = ["E", "F", "I", "W"]
-ignore = ["E203"]
+select = ["E", "F", "I", "W", "S", "B", "UP"]
+ignore = ["E203", "S101", "B905", "S105"]
 exclude = [".git", "__pycache__"]
 
 [lint.pycodestyle]
@@ -12,6 +12,9 @@ max-line-length = 100
 
 [lint.per-file-ignores]
 "__init__.py" = ["F401"]
+"**/tests/**" = ["S101", "S108", "S110", "S311"]
+"**/fake_ops/**" = ["S101", "S108", "S110", "S311"]
+"**/fake_workflows/**" = ["S101", "S108", "S110", "S311"]
 
 [format]
 quote-style = "double"
