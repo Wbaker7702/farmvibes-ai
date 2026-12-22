@@ -16,7 +16,7 @@ setup(
         "pytest",
         "pytest-azurepipelines",
         "pytest-cov",
-        "onnx~=1.16.0",
+        "onnx~=1.23.2",
     ],
     python_requires="~=3.8",
     entry_points={
